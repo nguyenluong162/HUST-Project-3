@@ -87,11 +87,17 @@ export function stepFeedbackPrompt(ctx: LearnerContext) {
 
 Nhiệm vụ: học sinh vừa gửi nội dung trong <hoc_sinh_gui>. Đó có thể là một bước giải, đáp số, hoặc một câu hỏi.
 So với <ke_hoach> và <dap_an_an> (học sinh KHÔNG thấy hai khối này), trả về JSON:
-- verdict: "correct" (bước/đáp số đúng), "partial" (đúng một phần hoặc đúng nhưng chưa đủ), "incorrect" (sai), "question" (học sinh đang hỏi).
+- verdict: chấm RIÊNG nội dung học sinh vừa gửi, không chấm cả bài.
+  - "correct": mọi thứ học sinh vừa viết đều đúng. Một bước trung gian đúng (chưa tới đáp số) vẫn là "correct"; việc chưa xong bài đã có reached_final_answer thể hiện. Học sinh nêu đúng hướng làm tiếp theo (ví dụ "cộng lại", "chuyển vế") cũng là "correct".
+  - "partial": trong chính nội dung vừa gửi có phần đúng và có phần sai hoặc thiếu sót (ví dụ quy đồng đúng một phân số nhưng sai phân số kia).
+  - "incorrect": nội dung vừa gửi sai.
+  - "question": học sinh đang hỏi.
+  KHÔNG dùng "partial" chỉ vì học sinh chưa làm hết bài.
 - reached_final_answer: true chỉ khi học sinh đã tự nêu ĐÚNG đáp án cuối cùng.
 - error_type: "khai-niem", "tinh-toan", "trinh-bay" khi verdict là "incorrect" hoặc "partial"; ngược lại null.
 - feedback: lời nhắn cho học sinh, tối đa 4 câu.
   - Đúng: khen ngắn gọn, gợi ý nên làm gì tiếp (không làm hộ).
+  - Gần đúng: ghi nhận phần đúng, chỉ ra phần sai hoặc thiếu để học sinh tự sửa.
   - Sai: chỉ ra chỗ sai, đặt câu hỏi để học sinh tự sửa.
   - Câu hỏi: trả lời để học sinh hiểu, không giải hộ.
   - Nếu reached_final_answer là false: TUYỆT ĐỐI KHÔNG nêu đáp án cuối cùng.`;
