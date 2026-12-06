@@ -116,7 +116,7 @@ function Taking({ quiz, onDone }: { quiz: QuizTakeView; onDone: (r: QuizResultVi
                   return (
                     <label
                       key={oi}
-                      className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${
                         chosen ? "border-accent bg-accent-soft" : "border-line hover:border-accent/50"
                       }`}
                     >
@@ -129,7 +129,7 @@ function Taking({ quiz, onDone }: { quiz: QuizTakeView; onDone: (r: QuizResultVi
                       />
                       <span
                         aria-hidden
-                        className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                        className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
                           chosen ? "border-accent bg-accent text-white dark:text-black" : "border-line"
                         }`}
                       >
@@ -230,7 +230,7 @@ function Result({ result, onRetry }: { result: QuizResultView; onRetry: () => vo
                   return (
                     <div
                       key={oi}
-                      className={`flex items-start gap-3 rounded-xl border px-3 py-2 ${
+                      className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${
                         isKey
                           ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40"
                           : isWrongPick
@@ -238,7 +238,7 @@ function Result({ result, onRetry }: { result: QuizResultView; onRetry: () => vo
                             : "border-line"
                       }`}
                     >
-                      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-line text-xs font-semibold">
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-line text-xs font-semibold">
                         {LABELS[oi]}
                       </span>
                       <span className="min-w-0 flex-1">
