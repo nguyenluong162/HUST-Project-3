@@ -1,19 +1,22 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
 import { ConsentBanner } from "@/components/consent-banner";
 import { consentPending } from "@/lib/account/profile";
 import { requirePageUser } from "@/lib/session";
+import { plainProblem } from "@/lib/solve/plain";
 import { listRecentSessions, type RecentSessionView } from "@/lib/solve/service";
 import { SolveStart } from "./solve-start";
 
 export default function Home() {
   return (
-    <main className="page flex flex-1 flex-col py-6">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
-        <HomeContent />
-      </Suspense>
-    </main>
+    <AppShell active="solve">
+      <main className="page flex flex-1 flex-col py-6">
+        <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+          <HomeContent />
+        </Suspense>
+      </main>
+    </AppShell>
   );
 }
 
@@ -22,7 +25,6 @@ async function HomeContent() {
   const pending = consentPending(user.profile);
   return (
     <>
-      <AppHeader user={user} active="solve" />
       {pending && <ConsentBanner parentEmail={user.profile!.parentEmail} />}
       <h1 className="display text-[3rem] sm:text-[4.5rem]">
         Bí bài <span className="text-signal">nào?</span>
@@ -34,17 +36,6 @@ async function HomeContent() {
       <RecentSessions userId={user.id} />
     </>
   );
-}
-
-/** Đề có LaTeX → dòng chữ ngắn để liệt kê ($\frac{2}{3}$ → 2/3). */
-function plain(md: string) {
-  return md
-    .replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1/$2")
-    .replace(/\\(cdot|times)/g, "·")
-    .replace(/\\[a-zA-Z]+/g, "")
-    .replace(/[$\\{}]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 const STATE: Record<RecentSessionView["status"], { label: string; cls: string }> = {
@@ -70,7 +61,7 @@ async function RecentSessions({ userId }: { userId: string }) {
             <li key={s.id} className="[&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule">
               <Link href={`/giai/${s.id}`} className="grid h-12 grid-cols-[1fr_auto] items-center gap-3 px-3 hover:bg-wash">
                 <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="truncate font-semibold">{plain(s.problemText)}</span>
+                  <span className="truncate font-semibold">{plainProblem(s.problemText)}</span>
                   <span className="hidden shrink-0 text-xs text-ink-soft sm:inline">{fmt.format(s.createdAt)}</span>
                 </span>
                 <span className="flex items-center gap-2">

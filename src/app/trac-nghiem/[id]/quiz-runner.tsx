@@ -153,7 +153,7 @@ function Taking({ quiz, onDone }: { quiz: QuizTakeView; onDone: (r: QuizResultVi
         ))}
       </ol>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t-2 border-ink bg-paper py-3">
+      <div className="sticky bottom-[var(--dock,0px)] flex flex-wrap items-center gap-3 border-t-2 border-ink bg-paper py-3">
         <span className="text-sm font-semibold">
           Đã làm {answered}/{quiz.questions.length}
         </span>

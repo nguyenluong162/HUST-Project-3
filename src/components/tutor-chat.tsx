@@ -69,7 +69,7 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
         )}
       </ol>
 
-      <form onSubmit={submit} className="sticky bottom-0 flex flex-col gap-3 border-t-2 border-ink bg-paper pb-3 pt-3">
+      <form onSubmit={submit} className="sticky bottom-[var(--dock,0px)] flex flex-col gap-3 border-t-2 border-ink bg-paper pb-3 pt-3">
         {ocr.error && (
           <p role="alert" className="alert">
             {ocr.error}

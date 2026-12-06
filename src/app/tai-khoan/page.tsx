@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
 import { consentPending } from "@/lib/account/profile";
 import { PLAN_NAME } from "@/lib/billing/plans";
 import { quotaSummary } from "@/lib/billing/quota";
@@ -10,11 +10,13 @@ import { ResendConsent } from "./resend-consent";
 
 export default function AccountPage() {
   return (
-    <main className="page flex flex-1 flex-col py-6">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
-        <Account />
-      </Suspense>
-    </main>
+    <AppShell active="account">
+      <main className="page flex flex-1 flex-col py-6">
+        <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+          <Account />
+        </Suspense>
+      </main>
+    </AppShell>
   );
 }
 
@@ -26,7 +28,6 @@ async function Account() {
 
   return (
     <>
-      <AppHeader user={user} active="account" />
       <div className="mb-6 flex items-end justify-between gap-4">
         <h1 className="display text-[2.25rem] sm:text-5xl">Tài khoản</h1>
         <SignOutButton />

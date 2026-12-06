@@ -178,7 +178,7 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
           e.preventDefault();
           submit();
         }}
-        className="sticky bottom-0 mt-auto flex flex-col gap-3 border-t-2 border-ink bg-paper pb-3 pt-3"
+        className="sticky bottom-[var(--dock,0px)] mt-auto flex flex-col gap-3 border-t-2 border-ink bg-paper pb-3 pt-3"
       >
         <HintLadder
           used={view.hintsUsed}

@@ -76,6 +76,11 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+}
+
+/* Lưới ô trên nền trang; .app-main (vùng nội dung cạnh thanh bên) có lưới riêng neo theo cột của nó */
+body,
+.app-main {
   background-color: var(--paper);
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),

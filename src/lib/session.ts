@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -21,8 +22,8 @@ export interface CurrentUser {
   } | null;
 }
 
-/** Người dùng đang đăng nhập (đọc phiên từ cookie), hoặc null. */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/** Người dùng đang đăng nhập (đọc phiên từ cookie), hoặc null. Trang và thanh bên gọi chung, chỉ truy vấn một lần mỗi request. */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
   const user = await db().user.findUnique({
@@ -40,7 +41,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       parentConsentAt: user.profile.parentConsentAt,
     },
   };
-}
+});
 
 /** Dùng trong trang: chưa đăng nhập → /dang-nhap; chưa có hồ sơ → /bat-dau. */
 export async function requirePageUser(opts: { allowNoProfile?: boolean } = {}) {

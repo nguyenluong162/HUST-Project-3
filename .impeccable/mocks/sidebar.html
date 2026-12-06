@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: Sidebar điều hướng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#fff;--grid:#e3ebf7;--ink:#0b1f3a;--ink-soft:#3d4f6b;--rule:#b9cbe6;--wash:#f1f5fc;--signal:#ff5a1f;--signal-wash:#fff0e8;--bad:#c42b1c;--ok:#0f7b4b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;
+    background-color:var(--paper);
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:24px 24px;padding:48px 24px 96px}
+  .display{font-family:"Chakra Petch","Be Vietnam Pro",sans-serif;font-weight:700;line-height:1;letter-spacing:-.01em}
+  h1.display{font-size:2.25rem;margin-bottom:12px}
+  .lede{color:var(--ink-soft);font-size:.9375rem;max-width:68ch;margin-bottom:48px}
+  h2.display{font-size:1.5rem;margin:48px 0 8px}
+  .note{color:var(--ink-soft);font-size:.875rem;max-width:72ch;margin-bottom:16px}
+  .frame{border:2px solid var(--ink);background:var(--paper);display:flex;overflow:hidden}
+  .cap{font-size:.75rem;font-weight:700;margin-bottom:6px}
+
+  /* ===== Sidebar đầy đủ ===== */
+  .sb{width:264px;flex:none;border-right:2px solid var(--ink);display:flex;flex-direction:column;background:var(--paper)}
+  .sb-logo{height:48px;display:flex;align-items:center;padding:0 12px;border-bottom:2px solid var(--ink);font-size:1.375rem}
+  .sb-logo span{color:var(--signal)}
+  .sb-new{margin:12px;height:48px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;font-size:.9375rem;display:flex;align-items:center;gap:10px;padding:0 12px}
+  .nav a{height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;font-size:.875rem;font-weight:600;color:var(--ink);text-decoration:none;position:relative;border-top:2px solid var(--rule)}
+  .nav a:last-child{border-bottom:2px solid var(--rule)}
+  .nav a:hover{background:var(--wash)}
+  .nav a.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .nav a.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--signal)}
+  .nav .soon{margin-left:auto;font-size:.6875rem;font-weight:700;color:var(--ink-soft);border:1.5px solid var(--rule);padding:1px 6px}
+  .nav a.dim{color:var(--ink-soft)}
+  svg.i{width:20px;height:20px;flex:none;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:square;stroke-linejoin:miter}
+  .sec{padding:20px 12px 8px;font-size:.8125rem;font-weight:600;color:var(--ink-soft);display:flex;justify-content:space-between}
+  .sec a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--signal);text-decoration-thickness:2px;text-underline-offset:4px}
+  .recent{flex:1;overflow:auto}
+  .recent a{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 12px;font-size:.875rem;color:var(--ink);text-decoration:none;border-top:2px solid var(--rule)}
+  .recent a:hover{background:var(--wash)}
+  .recent a .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .mk{width:12px;height:12px;flex:none;border:1.5px solid var(--ink)}
+  .mk.self{background:var(--signal);border-color:var(--signal)}
+  .mk.sol{background:var(--ink)}
+  .mk.ask{border-color:var(--rule);border-style:dashed}
+  .foot{border-top:2px solid var(--ink)}
+  .quota{padding:12px}
+  .quota .row{display:flex;justify-content:space-between;font-size:.8125rem;font-weight:600;margin-bottom:6px}
+  .meter{height:12px;border:1.5px solid var(--ink);display:grid;grid-template-columns:repeat(5,1fr)}
+  .meter i{border-left:1.5px solid var(--ink)}
+  .meter i:first-child{border-left:0}
+  .meter i.used{background:var(--ink)}
+  .acct{height:48px;display:flex;align-items:center;gap:10px;padding:0 12px;border-top:2px solid var(--rule);font-size:.875rem;font-weight:600}
+  .av{width:28px;height:28px;border:2px solid var(--ink);display:grid;place-items:center;font-size:.75rem;font-weight:700;font-family:"Chakra Petch",sans-serif}
+  .acct .tag{margin-left:auto;font-size:.6875rem;font-weight:700;border:1.5px solid var(--ink);padding:1px 6px}
+
+  /* ===== Nội dung giả ===== */
+  .main{flex:1;padding:48px;min-width:0}
+  .main .hero{font-size:3.5rem;margin-bottom:24px}
+  .main .hero span{color:var(--signal)}
+  .box{border:2px solid var(--ink);max-width:672px}
+  .box .h{height:48px;border-bottom:2px solid var(--ink);display:flex;align-items:center;padding:0 12px;font-size:1.125rem}
+  .box .b{height:144px;padding:12px;color:var(--ink-soft)}
+  .btns{display:flex;max-width:672px}
+  .btn{height:48px;padding:0 18px;border:2px solid var(--ink);border-top:0;font-weight:700;font-size:.9375rem;display:flex;align-items:center;gap:10px}
+  .btn.ink{background:var(--ink);color:var(--paper)}
+  .btn.go{background:var(--signal);margin-left:auto}
+
+  /* ===== Rail thu gọn ===== */
+  .rail{width:72px;flex:none;border-right:2px solid var(--ink);display:flex;flex-direction:column;align-items:stretch}
+  .rail .lg{height:48px;border-bottom:2px solid var(--ink);display:grid;place-items:center;font-size:1.25rem}
+  .rail .lg span{color:var(--signal)}
+  .rail a{height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.6875rem;font-weight:600;color:var(--ink);text-decoration:none;border-bottom:2px solid var(--rule);position:relative}
+  .rail a.on{background:var(--ink);color:var(--paper)}
+  .rail a.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--signal)}
+  .rail .sp{flex:1}
+  .rail .q{height:48px;display:grid;place-items:center;font-size:.6875rem;font-weight:700;border-top:2px solid var(--ink)}
+
+  /* ===== Điện thoại ===== */
+  .phones{display:flex;gap:32px;flex-wrap:wrap}
+  .phone{width:360px;height:640px;border:2px solid var(--ink);background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column}
+  .ptop{height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;border-bottom:2px solid var(--ink)}
+  .burger{width:36px;height:36px;border:2px solid var(--ink);display:grid;place-items:center}
+  .ptop .tag{margin-left:auto;font-size:.75rem;font-weight:700;border:1.5px solid var(--ink);padding:2px 8px}
+  .pbody{flex:1;padding:24px 12px}
+  .pbody .hero{font-size:2.5rem;margin-bottom:16px}
+  .pbody .hero span{color:var(--signal)}
+  .tabbar{height:64px;border-top:2px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr)}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.75rem;font-weight:600;color:var(--ink);text-decoration:none;position:relative}
+  .tabbar a+a{border-left:2px solid var(--ink)}
+  .tabbar a.on{background:var(--ink);color:var(--paper)}
+  .tabbar a.on::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--signal)}
+  .scrim{position:absolute;inset:0;background:rgba(11,31,58,.45)}
+  .drawer{position:absolute;top:0;bottom:0;left:0;width:296px;background:var(--paper);border-right:2px solid var(--ink);display:flex;flex-direction:column}
+  .drawer .sb-logo{justify-content:space-between}
+  .x{width:36px;height:36px;border:2px solid var(--ink);display:grid;place-items:center}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.8125rem;margin-top:8px;color:var(--ink-soft)}
+  .legend span{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="solve" viewBox="0 0 24 24"><path d="M3 21l4-1L19 8l-3-3L4 17z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="quiz" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M7 8h2M7 12h2M7 16h2M12 8h5M12 12h5M12 16h5"/></symbol>
+  <symbol id="ask" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-5 4v-4H3z"/></symbol>
+  <symbol id="card" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18"/><path d="M2 7v14h13"/></symbol>
+  <symbol id="prog" viewBox="0 0 24 24"><path d="M3 21h18M6 17v-5M11 17V8M16 17v-7M21 17V4"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="9" y="10" width="6" height="6"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+  <symbol id="go" viewBox="0 0 16 16"><path d="M2 2l12 12"/></symbol>
+</svg>
+
+<h1 class="display">Đề xuất: thanh bên điều hướng</h1>
+<p class="lede">Một thanh bên theo đúng ngôn ngữ "Tờ giấy kẻ ô": khối giấy viền mực 2px, hàng cao 48px, góc vuông, không bóng. Mục đang mở đảo nền mực và có vạch cam 4px bên trái, giống gạch cam dưới tab hiện tại. Thanh bên thay đổi theo ba cỡ màn hình.</p>
+
+<h2 class="display">1. Máy tính (từ 1024px): thanh bên đầy đủ, 264px</h2>
+<p class="note">Từ trên xuống: logo; nút "Bài mới" (nền mực, không dùng cam vì trang đã có nút cam "Bắt đầu giải"); 3 mục chính; danh sách bài gần đây (bài giải và hỏi đáp gộp chung, mới nhất ở trên); dưới cùng là lượt còn lại và tài khoản. Tính năng chưa làm (Flashcard, Tiến độ) chỉ hiện khi đã có, ở đây để mờ cho thấy chỗ của chúng.</p>
+<div class="frame" style="height:720px">
+  <aside class="sb">
+    <div class="sb-logo display">Gia sư&nbsp;<span>Toán</span></div>
+    <a class="sb-new"><svg class="i"><use href="#plus"/></svg>Bài mới</a>
+    <nav class="nav">
+      <a class="on"><svg class="i"><use href="#solve"/></svg>Giải bài</a>
+      <a><svg class="i"><use href="#quiz"/></svg>Trắc nghiệm</a>
+      <a><svg class="i"><use href="#ask"/></svg>Hỏi đáp</a>
+      <a class="dim"><svg class="i"><use href="#card"/></svg>Flashcard<span class="soon">sắp có</span></a>
+      <a class="dim"><svg class="i"><use href="#prog"/></svg>Tiến độ<span class="soon">sắp có</span></a>
+    </nav>
+    <div class="sec">Gần đây <a>Xem tất cả</a></div>
+    <div class="recent">
+      <a><i class="mk self"></i><span class="t">Tìm x biết 3/4 · x = 9/8</span></a>
+      <a><i class="mk"></i><span class="t">Hai xe đi ngược chiều, sau mấy giờ gặp nhau?</span></a>
+      <a><i class="mk ask"></i><span class="t">Vì sao chia cho phân số lại nhân nghịch đảo?</span></a>
+      <a><i class="mk sol"></i><span class="t">Tính diện tích hình thang có đáy lớn 12 cm</span></a>
+      <a><i class="mk"></i><span class="t">So sánh 7/9 và 11/13</span></a>
+      <a><i class="mk self"></i><span class="t">Tỉ số phần trăm của 18 và 24</span></a>
+    </div>
+    <div class="foot">
+      <div class="quota">
+        <div class="row"><span>Lượt giải hôm nay</span><span>Còn 2/5</span></div>
+        <div class="meter"><i class="used"></i><i class="used"></i><i class="used"></i><i></i><i></i></div>
+      </div>
+      <div class="acct"><span class="av">L</span>Lương<span class="tag">Free</span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="display hero">Bí bài <span>nào?</span></div>
+    <div class="box"><div class="h display">Đề bài</div><div class="b">Nhập hoặc dán đề vào đây…</div></div>
+    <div class="btns"><div class="btn ink"><svg class="i"><use href="#cam"/></svg>Chụp đề</div><div class="btn go">Bắt đầu giải <svg class="i" style="width:16px;height:16px;stroke:var(--ink);stroke-width:2.5"><use href="#go"/></svg></div></div>
+  </main>
+</div>
+<div class="legend">
+  <span><i class="mk self"></i>Tự giải xong</span>
+  <span><i class="mk sol"></i>Đã xem lời giải</span>
+  <span><i class="mk"></i>Đang làm dở</span>
+  <span><i class="mk ask"></i>Hỏi đáp</span>
+</div>
+
+<h2 class="display">2. Máy tính bảng (640–1023px): thanh hẹp 72px</h2>
+<p class="note">Chỉ biểu tượng và nhãn ngắn để chừa chỗ cho cột nội dung 672px. Bài gần đây không hiện ở đây, xem trên trang chủ hoặc mở thanh đầy đủ bằng nút ☰.</p>
+<div class="frame" style="height:420px;max-width:760px">
+  <aside class="rail">
+    <div class="lg display">G<span>T</span></div>
+    <a><svg class="i"><use href="#plus"/></svg>Bài mới</a>
+    <a class="on"><svg class="i"><use href="#solve"/></svg>Giải bài</a>
+    <a><svg class="i"><use href="#quiz"/></svg>Trắc n.</a>
+    <a><svg class="i"><use href="#ask"/></svg>Hỏi đáp</a>
+    <div class="sp"></div>
+    <div class="q">2/5</div>
+  </aside>
+  <main class="main" style="padding:36px">
+    <div class="display hero" style="font-size:3rem">Bí bài <span>nào?</span></div>
+    <div class="box"><div class="h display">Đề bài</div><div class="b" style="height:96px">Nhập hoặc dán đề vào đây…</div></div>
+  </main>
+</div>
+
+<h2 class="display">3. Điện thoại (dưới 640px): tab dưới đáy + ngăn kéo</h2>
+<p class="note">Trên điện thoại không dùng thanh bên cố định vì cột chỉ còn 360px. Ba mục chính chuyển xuống đáy màn hình cho ngón cái dễ bấm, vẫn đủ 2 thao tác tới "Chụp đề". Nút ☰ mở ngăn kéo có cùng nội dung với thanh bên đầy đủ (bài gần đây, lượt, tài khoản).</p>
+<div class="phones">
+  <div>
+    <div class="cap">Trang chủ</div>
+    <div class="phone">
+      <div class="ptop"><span class="burger"><svg class="i"><use href="#menu"/></svg></span><span class="display" style="font-size:1.25rem">Gia sư <span style="color:var(--signal)">Toán</span></span><span class="tag">Còn 2/5</span></div>
+      <div class="pbody">
+        <div class="display hero">Bí bài <span>nào?</span></div>
+        <div class="box"><div class="h display">Đề bài</div><div class="b" style="height:120px">Nhập hoặc dán đề…</div></div>
+        <div class="btns"><div class="btn ink" style="flex:1"><svg class="i"><use href="#cam"/></svg>Chụp</div><div class="btn go" style="flex:1;margin:0;border-left:0">Giải <svg class="i" style="width:16px;height:16px;stroke-width:2.5"><use href="#go"/></svg></div></div>
+      </div>
+      <nav class="tabbar">
+        <a class="on"><svg class="i"><use href="#solve"/></svg>Giải bài</a>
+        <a><svg class="i"><use href="#quiz"/></svg>Trắc nghiệm</a>
+        <a><svg class="i"><use href="#ask"/></svg>Hỏi đáp</a>
+      </nav>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Ngăn kéo mở</div>
+    <div class="phone">
+      <div class="ptop"><span class="burger"></span></div>
+      <div class="pbody"></div>
+      <div class="scrim"></div>
+      <aside class="drawer">
+        <div class="sb-logo display">Gia sư&nbsp;<span style="color:var(--signal)">Toán</span><span style="flex:1"></span><span class="x"><svg class="i"><use href="#close"/></svg></span></div>
+        <a class="sb-new"><svg class="i"><use href="#plus"/></svg>Bài mới</a>
+        <div class="sec" style="padding-top:8px">Gần đây <a>Xem tất cả</a></div>
+        <div class="recent">
+          <a><i class="mk self"></i><span class="t">Tìm x biết 3/4 · x = 9/8</span></a>
+          <a><i class="mk"></i><span class="t">Hai xe đi ngược chiều…</span></a>
+          <a><i class="mk ask"></i><span class="t">Vì sao chia cho phân số…</span></a>
+          <a><i class="mk sol"></i><span class="t">Diện tích hình thang</span></a>
+          <a style="border-bottom:2px solid var(--rule)"><i class="mk"></i><span class="t">So sánh 7/9 và 11/13</span></a>
+        </div>
+        <div class="foot">
+          <div class="quota"><div class="row"><span>Lượt giải hôm nay</span><span>Còn 2/5</span></div><div class="meter"><i class="used"></i><i class="used"></i><i class="used"></i><i></i><i></i></div></div>
+          <div class="acct"><span class="av">L</span>Lương<span class="tag">Free</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
 import { DIFFICULTY_LABEL } from "@/lib/ai/prompts";
 import { listQuizzes } from "@/lib/quiz/service";
 import { requirePageUser } from "@/lib/session";
@@ -8,11 +8,13 @@ import { QuizCreator } from "./quiz-creator";
 
 export default function QuizPage() {
   return (
-    <main className="page flex flex-1 flex-col py-6">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
-        <Content />
-      </Suspense>
-    </main>
+    <AppShell active="quiz">
+      <main className="page flex flex-1 flex-col py-6">
+        <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+          <Content />
+        </Suspense>
+      </main>
+    </AppShell>
   );
 }
 
@@ -23,7 +25,6 @@ async function Content() {
   const quizzes = await listQuizzes(user.id);
   return (
     <>
-      <AppHeader user={user} active="quiz" />
       <h1 className="display text-[2.25rem] sm:text-5xl">Trắc nghiệm</h1>
       <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Chọn chủ đề, gia sư soạn đề và kiểm tra lại từng đáp án trước khi giao.</p>
       <QuizCreator defaultGrade={user.profile!.grade} />
