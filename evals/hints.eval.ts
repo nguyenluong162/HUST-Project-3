@@ -43,6 +43,15 @@ it("kế hoạch giải đúng và gợi ý không lộ đáp án", async () => 
     create: { email: "eval@local" },
     update: {},
   });
+  // Eval không bị giới hạn bởi hạn mức hằng ngày của học sinh
+  await db().dailyQuota.deleteMany({ where: { userId: user.id } });
+  await db().profile.upsert({
+    where: { userId: user.id },
+    create: { userId: user.id, grade: 7, birthYear: 2000 },
+    update: {},
+  });
+  await db().subscription.deleteMany({ where: { userId: user.id } });
+  await db().subscription.create({ data: { userId: user.id, plan: "premium", source: "admin" } });
 
   const rows = await pool(PROBLEMS, CONCURRENCY, async (p) => {
     try {

@@ -36,31 +36,109 @@ enum MessageRole {
 // ---------- Tài khoản ----------
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String?
-  role         Role     @default(student)
-  createdAt    DateTime @default(now())
+  id            String   @id @default(cuid())
+  name          String   @default("")
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  role          Role     @default(student)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
 
-  profile       Profile?
-  subscriptions Subscription[]
-  quotas        DailyQuota[]
-  solveSessions SolveSession[]
-  conversations Conversation[]
-  attachments   Attachment[]
-  quizzes       Quiz[]
-  attempts      QuizAttempt[]
-  decks         Deck[]
-  documents     Document[]
-  mastery       TopicMastery[]
-  feedback      Feedback[]
-  usage         UsageLog[]
+  // Better Auth
+  sessions Session[]
+  accounts Account[]
+
+  profile        Profile?
+  parentConsents ParentConsent[]
+  subscriptions  Subscription[]
+  quotas         DailyQuota[]
+  solveSessions  SolveSession[]
+  conversations  Conversation[]
+  attachments    Attachment[]
+  quizzes        Quiz[]
+  attempts       QuizAttempt[]
+  decks          Deck[]
+  documents      Document[]
+  mastery        TopicMastery[]
+  feedback       Feedback[]
+  usage          UsageLog[]
+}
+
+// ---------- Better Auth (FR-AUTH-01). Tên trường theo yêu cầu của thư viện ----------
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([identifier])
+}
+
+/// Phụ huynh đồng ý cho học sinh dưới 16 tuổi sử dụng (FR-AUTH-06)
+model ParentConsent {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentEmail String
+  tokenHash   String    @unique // chỉ lưu SHA-256 của token trong link
+  expiresAt   DateTime
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// Email gửi đi. Chưa có dịch vụ email: dev xem tại /dev/email (chỉ môi trường dev)
+model OutboundEmail {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  text      String
+  createdAt DateTime @default(now())
 }
 
 model Profile {
   userId          String    @id
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   grade           Int // 1–12
+  birthYear       Int?
   goal            String?
   textbook        String    @default("KNTT")
   addressForm     String    @default("minh-ban") // "minh-ban" | "thay-em"

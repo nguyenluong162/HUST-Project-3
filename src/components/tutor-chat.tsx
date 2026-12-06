@@ -7,8 +7,8 @@ import { GradeSelect } from "@/components/grade-select";
 import { Markdown } from "@/components/markdown";
 import { useOcr } from "@/components/use-ocr";
 
-export function TutorChat() {
-  const [grade, setGrade] = useState(6);
+export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number; imageAllowed: boolean }) {
+  const [grade, setGrade] = useState(defaultGrade);
   const [input, setInput] = useState("");
   const ocr = useOcr();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -97,7 +97,8 @@ export function TutorChat() {
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            disabled={ocr.reading}
+            disabled={!imageAllowed || ocr.reading}
+            title={imageAllowed ? undefined : "Cần bố mẹ đồng ý trước khi gửi ảnh"}
             className="rounded-full border border-line px-4 py-2 text-sm disabled:opacity-50"
           >
             {ocr.reading ? "Đang đọc ảnh…" : "Gửi ảnh"}

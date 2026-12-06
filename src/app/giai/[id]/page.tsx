@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { currentUserId } from "@/lib/guest";
+import { AppHeader } from "@/components/app-header";
+import { requirePageUser } from "@/lib/session";
 import { getSessionView } from "@/lib/solve/service";
 import { SolveWorkspace } from "./solve-workspace";
 
@@ -16,7 +17,13 @@ export default function SolvePage({ params }: PageProps<"/giai/[id]">) {
 
 async function SolveLoader({ params }: { params: PageProps<"/giai/[id]">["params"] }) {
   const { id } = await params;
-  const view = await getSessionView(await currentUserId(), id);
+  const user = await requirePageUser();
+  const view = await getSessionView(user.id, id);
   if (!view) notFound();
-  return <SolveWorkspace initial={view} />;
+  return (
+    <>
+      <AppHeader user={user} active="solve" />
+      <SolveWorkspace initial={view} />
+    </>
+  );
 }

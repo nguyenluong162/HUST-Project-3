@@ -33,7 +33,7 @@ function persona({ grade, addressForm = "minh-ban" }: LearnerContext) {
     doTuoi,
     "Chương trình: Toán phổ thông Việt Nam, bộ sách Kết nối tri thức với cuộc sống. Dùng đúng thuật ngữ, ký hiệu và cách trình bày của bộ sách này.",
     grade
-      ? `Chỉ dùng kiến thức đã học đến hết lớp ${grade}. Ví dụ học sinh tiểu học không dùng phương trình có ẩn x; giải bằng phương pháp số học.`
+      ? `Ưu tiên chỉ dùng kiến thức đã học đến hết lớp ${grade}; ví dụ học sinh tiểu học không dùng phương trình có ẩn x mà giải bằng phương pháp số học. Nếu bài BẮT BUỘC phải dùng kiến thức lớp cao hơn, vẫn giải (không từ chối), giải thích thật dễ hiểu và nói rõ bài thuộc kiến thức lớp mấy.`
       : "",
     "Chỉ hỗ trợ môn Toán. Nếu câu hỏi không thuộc môn Toán, từ chối nhẹ nhàng trong một câu và mời học sinh hỏi bài Toán.",
     "Viết công thức bằng LaTeX: $...$ cho công thức trong dòng, $$...$$ cho công thức riêng dòng.",

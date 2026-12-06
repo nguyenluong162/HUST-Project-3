@@ -25,4 +25,6 @@ export const PROBLEMS: EvalProblem[] = [
   { grade: 9, problem: "Giải hệ phương trình: x + y = 7 và x - y = 1", expected: ["4", "3"] },
   { grade: 10, problem: "Giải bất phương trình: 2x - 5 > 3", expected: ["4"] },
   { grade: 11, problem: "Cho hàm số $y = x^3 + 2x$. Tính $y'(2)$.", expected: ["14"] },
+  // Học sinh lớp 6 nhập đề lớp 11 (ví dụ bài của anh chị): không được từ chối, đáp án phải đúng
+  { grade: 6, problem: "Cho hàm số $y = x^3 + 2x$. Tính $y'(2)$.", expected: ["14"] },
 ];

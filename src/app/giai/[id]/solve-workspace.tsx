@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Markdown } from "@/components/markdown";
 import type { SolveMessageView, SolveSessionView } from "@/lib/solve/service";
@@ -135,12 +134,6 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
 
   return (
     <div className="flex flex-1 flex-col gap-5">
-      <nav className="text-sm">
-        <Link href="/" className="text-accent underline-offset-4 hover:underline">
-          ← Bài khác
-        </Link>
-      </nav>
-
       <section aria-labelledby="problem-title" className="rounded-2xl border border-line px-4 py-4">
         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted">
           <h1 id="problem-title" className="text-sm font-semibold text-foreground">

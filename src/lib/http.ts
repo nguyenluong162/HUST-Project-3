@@ -1,5 +1,5 @@
 import "server-only";
-import { SolveError } from "@/lib/solve/service";
+import { AppError } from "@/lib/errors";
 
 export function jsonError(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
@@ -10,7 +10,7 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
   try {
     return await fn();
   } catch (e) {
-    if (e instanceof SolveError) return jsonError(e.status, e.code, e.message);
+    if (e instanceof AppError) return jsonError(e.status, e.code, e.message);
     console.error("[api]", e);
     return jsonError(502, "ai_unavailable", "Gia sư đang bận, bạn thử lại sau ít phút nhé.");
   }

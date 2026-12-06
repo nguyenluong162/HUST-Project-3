@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ensureUserId } from "@/lib/guest";
 import { handle, jsonError, readJson } from "@/lib/http";
+import { requireApiUser } from "@/lib/session";
 import { createSession, PROBLEM_MAX_CHARS } from "@/lib/solve/service";
 
 export const maxDuration = 60;
@@ -10,12 +10,17 @@ const bodySchema = z.object({
   grade: z.number().int().min(1).max(12).optional(),
 });
 
-/** Tạo phiên giải bài từ đề đã xác nhận (FR-SOLVE-03/05/06). */
+/** Tạo phiên giải bài từ đề đã xác nhận (FR-SOLVE-03/05/06). Trừ 1 lượt giải bài. */
 export async function POST(req: Request) {
   const body = bodySchema.safeParse(await readJson(req));
   if (!body.success) return jsonError(400, "bad_request", "Đề bài không hợp lệ.");
   return handle(async () => {
-    const userId = await ensureUserId();
-    return Response.json(await createSession(userId, body.data), { status: 201 });
+    const user = await requireApiUser();
+    const view = await createSession(user.id, {
+      problemText: body.data.problemText,
+      grade: body.data.grade ?? user.profile.grade,
+      addressForm: user.profile.addressForm,
+    });
+    return Response.json(view, { status: 201 });
   });
 }

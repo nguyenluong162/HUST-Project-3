@@ -5,6 +5,8 @@ import { model, modelId } from "@/lib/ai/provider";
 import * as P from "@/lib/ai/prompts";
 import {
   classificationSchema,
+  EXAMPLES,
+  jsonInstruction,
   solutionPlanSchema,
   stepReviewSchema,
   type SolutionPlan,
@@ -12,6 +14,8 @@ import {
 } from "@/lib/ai/schemas";
 import { repairDeep } from "@/lib/ai/latex-escapes";
 import { logUsage, tracked } from "@/lib/ai/usage";
+import { consumeQuota, refundQuota, withQuota } from "@/lib/billing/quota";
+import { AppError } from "@/lib/errors";
 import { answerKey, findLeaks, maskLeaks, mentionsAnswer, type AnswerKey } from "./leak";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -24,14 +28,12 @@ export const MAX_HINTS = 3;
 export const PROBLEM_MAX_CHARS = 4000;
 export const STEP_MAX_CHARS = 2000;
 
-export class SolveError extends Error {
-  constructor(
-    public code: string,
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
+export class SolveError extends AppError {}
+
+/** Ngữ cảnh người học lấy từ hồ sơ (lớp, cách xưng hô). */
+export interface Learner {
+  grade?: number;
+  addressForm?: P.AddressForm;
 }
 
 // ---------- Kiểu dữ liệu trả cho giao diện (không bao giờ chứa kế hoạch giải) ----------
@@ -57,7 +59,21 @@ export interface SolveSessionView {
   messages: SolveMessageView[];
 }
 
-type SessionWithMessages = Prisma.SolveSessionGetPayload<{ include: { messages: true } }>;
+type SessionWithMessages = Prisma.SolveSessionGetPayload<{
+  include: { messages: true; user: { select: { profile: { select: { addressForm: true } } } } };
+}>;
+
+const SESSION_INCLUDE = {
+  messages: { orderBy: { createdAt: "asc" } },
+  user: { select: { profile: { select: { addressForm: true } } } },
+} satisfies Prisma.SolveSessionInclude;
+
+function learnerOf(s: SessionWithMessages): Learner {
+  return {
+    grade: s.grade ?? undefined,
+    addressForm: s.user.profile?.addressForm === "thay-em" ? "thay-em" : "minh-ban",
+  };
+}
 
 function toMessageView(m: SessionWithMessages["messages"][number]): SolveMessageView {
   return {
@@ -101,10 +117,7 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
 }
 
 async function loadOwned(userId: string, id: string): Promise<SessionWithMessages> {
-  const s = await db().solveSession.findFirst({
-    where: { id, userId },
-    include: { messages: { orderBy: { createdAt: "asc" } } },
-  });
+  const s = await db().solveSession.findFirst({ where: { id, userId }, include: SESSION_INCLUDE });
   if (!s) throw new SolveError("not_found", 404, "Không tìm thấy phiên giải bài.");
   return s;
 }
@@ -165,27 +178,32 @@ async function guardAgainstLeak<T>(
 
 export async function getSessionView(userId: string | null, id: string): Promise<SolveSessionView | null> {
   if (!userId) return null;
-  const s = await db().solveSession.findFirst({
-    where: { id, userId },
-    include: { messages: { orderBy: { createdAt: "asc" } } },
-  });
+  const s = await db().solveSession.findFirst({ where: { id, userId }, include: SESSION_INCLUDE });
   return s ? toView(s) : null;
 }
 
-/** FR-SOLVE-05, FR-SOLVE-06: phân loại đề rồi lập kế hoạch giải ẩn. */
+/** FR-SOLVE-05, FR-SOLVE-06: phân loại đề rồi lập kế hoạch giải ẩn. Trừ 1 lượt giải bài (hoàn lại nếu lỗi). */
 export async function createSession(
   userId: string,
-  input: { problemText: string; grade?: number },
+  input: { problemText: string; grade?: number; addressForm?: P.AddressForm },
 ): Promise<SolveSessionView> {
   const problemText = input.problemText.trim();
   if (problemText.length < 3) throw new SolveError("problem_too_short", 400, "Đề bài quá ngắn.");
   if (problemText.length > PROBLEM_MAX_CHARS) throw new SolveError("problem_too_long", 400, "Đề bài quá dài.");
+  return withQuota(userId, "solves", () => createSessionUnmetered(userId, { ...input, problemText }));
+}
+
+async function createSessionUnmetered(
+  userId: string,
+  input: { problemText: string; grade?: number; addressForm?: P.AddressForm },
+): Promise<SolveSessionView> {
+  const { problemText } = input;
 
   const classification = await withRetry(() =>
     tracked({ userId, model: modelId("fast"), purpose: "classify" }, () =>
       generateText({
         model: model("fast"),
-        instructions: P.classifyPrompt(),
+        instructions: `${P.classifyPrompt()}\n\n${jsonInstruction(classificationSchema, EXAMPLES.classification)}`,
         prompt: P.wrap("de_bai", problemText),
         output: Output.object({ schema: classificationSchema }),
         maxOutputTokens: 300,
@@ -201,16 +219,20 @@ export async function createSession(
     );
   }
 
+  // Lớp của học sinh: dùng cho gợi ý và lời giải (giải thích vừa sức).
   const grade = input.grade ?? classification.grade ?? undefined;
+  // Kế hoạch giải ẩn quyết định đáp án nên lập theo lớp của đề khi đề cao hơn: lập theo lớp học sinh
+  // làm đáp án sai nhiều hơn (bài lớp 11 với hồ sơ lớp 6: sai 4/12, đúng lớp: 12/12, đo ngày 06/12/2026).
+  const planGrade = grade && classification.grade ? Math.max(grade, classification.grade) : grade;
 
   const plan = await withRetry(() =>
     tracked({ userId, model: modelId("plan"), purpose: "plan" }, () =>
       generateText({
         model: model("plan"),
-        instructions: P.planPrompt({ grade }),
+        instructions: `${P.planPrompt({ grade: planGrade, addressForm: input.addressForm })}\n\n${jsonInstruction(solutionPlanSchema, EXAMPLES.solutionPlan)}`,
         prompt: P.wrap("de_bai", problemText),
         output: Output.object({ schema: solutionPlanSchema }),
-        maxOutputTokens: 3000,
+        maxOutputTokens: 2000,
       }),
     ),
   ).then((r) => repairDeep(r.output));
@@ -224,7 +246,7 @@ export async function createSession(
       problemType: classification.problem_type || null,
       plan,
     },
-    include: { messages: true },
+    include: SESSION_INCLUDE,
   });
   return toView(s);
 }
@@ -246,7 +268,7 @@ export async function nextHint(userId: string, id: string): Promise<SolveMessage
       tracked({ userId, model: modelId("hint"), purpose: `hint-${level}` }, () =>
         generateText({
           model: model("hint"),
-          instructions: [P.hintPrompt({ grade: s.grade ?? undefined }, level), extra].filter(Boolean).join("\n\n"),
+          instructions: [P.hintPrompt(learnerOf(s), level), extra].filter(Boolean).join("\n\n"),
           prompt: ctx,
           maxOutputTokens: 600,
         }),
@@ -297,7 +319,9 @@ export async function reviewStep(
       tracked({ userId, model: modelId("hint"), purpose: "step-review" }, () =>
         generateText({
           model: model("hint"),
-          instructions: [P.stepFeedbackPrompt({ grade: s.grade ?? undefined }), extra].filter(Boolean).join("\n\n"),
+          instructions: [P.stepFeedbackPrompt(learnerOf(s)), extra, jsonInstruction(stepReviewSchema, EXAMPLES.stepReview)]
+            .filter(Boolean)
+            .join("\n\n"),
           prompt: ctx,
           output: Output.object({ schema: stepReviewSchema }),
           maxOutputTokens: 800,
@@ -374,14 +398,16 @@ export async function streamSolution(userId: string, id: string): Promise<Respon
   }
 
   const plan = planOf(s);
+  await consumeQuota(userId, "solutions"); // chỉ trừ khi sinh lời giải mới
   const started = Date.now();
   const result = streamText({
     model: model("response"),
-    instructions: P.solutionPrompt({ grade: s.grade ?? undefined }),
+    instructions: P.solutionPrompt(learnerOf(s)),
     prompt: context(s, plan, { withAnswer: true }),
     maxOutputTokens: 3000,
     onError: ({ error }) => {
       console.error("[solution] stream error", error);
+      void refundQuota(userId, "solutions");
       logUsage({ userId, model: modelId("response"), purpose: "solution", latencyMs: Date.now() - started, status: "error" });
     },
     onEnd: async ({ text, usage }) => {
@@ -412,16 +438,18 @@ export async function streamFollowUp(userId: string, id: string, question: strin
   }
 
   const plan = planOf(s);
+  await consumeQuota(userId, "messages");
   await db().message.create({ data: { solveSessionId: id, role: "user", kind: "question", content: q } });
 
   const started = Date.now();
   const result = streamText({
     model: model("response"),
-    instructions: P.followUpPrompt({ grade: s.grade ?? undefined }),
+    instructions: P.followUpPrompt(learnerOf(s)),
     prompt: `${context(s, plan, { withAnswer: true })}\n\n${P.wrap("cau_hoi", q)}`,
     maxOutputTokens: 1500,
     onError: ({ error }) => {
       console.error("[follow-up] stream error", error);
+      void refundQuota(userId, "messages");
       logUsage({ userId, model: modelId("response"), purpose: "follow-up", latencyMs: Date.now() - started, status: "error" });
     },
     onEnd: async ({ text, usage }) => {

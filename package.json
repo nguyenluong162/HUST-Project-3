@@ -15,7 +15,8 @@
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "eval": "vitest run --config vitest.eval.config.mts --silent=false"
+    "eval": "vitest run --config vitest.eval.config.mts --silent=false",
+    "admin": "node --env-file=.env scripts/admin.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.100",
@@ -23,6 +24,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "ai": "^7.1.1",
+    "better-auth": "^1.7.29",
     "dotenv": "^18.0.10",
     "katex": "^0.19.1",
     "next": "16.5.0",

@@ -6,9 +6,9 @@ import { GradeSelect } from "@/components/grade-select";
 import { Markdown } from "@/components/markdown";
 import { useOcr } from "@/components/use-ocr";
 
-export function SolveStart() {
+export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: number; imageAllowed: boolean }) {
   const router = useRouter();
-  const [grade, setGrade] = useState(6);
+  const [grade, setGrade] = useState(defaultGrade);
   const [problem, setProblem] = useState("");
   const [fromImage, setFromImage] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -107,7 +107,8 @@ export function SolveStart() {
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          disabled={ocr.reading || starting}
+          disabled={!imageAllowed || ocr.reading || starting}
+          title={imageAllowed ? undefined : "Cần bố mẹ đồng ý trước khi gửi ảnh"}
           className="rounded-full border border-line px-4 py-2 text-sm disabled:opacity-50"
         >
           {ocr.reading ? "Đang đọc đề…" : "Chụp đề"}

@@ -1,4 +1,6 @@
+import { consentPending } from "@/lib/account/profile";
 import { OCR_MAX_BYTES, ocrImage, sniffImageMime } from "@/lib/ai/ocr";
+import { getCurrentUser } from "@/lib/session";
 
 export const maxDuration = 60;
 
@@ -6,8 +8,18 @@ function error(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
 }
 
-/** POST multipart/form-data, trường `image`. Trả về Markdown của đề (FR-SOLVE-02). */
+/**
+ * POST multipart/form-data, trường `image`. Trả về Markdown của đề (FR-SOLVE-02).
+ * Học sinh dưới 16 tuổi chưa có phụ huynh đồng ý: chưa được gửi ảnh (chế độ hạn chế, FR-AUTH-06).
+ */
 export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return error(401, "unauthenticated", "Bạn cần đăng nhập.");
+  if (!user.profile) return error(403, "onboarding_required", "Bạn cần hoàn thành hồ sơ học tập trước.");
+  if (consentPending(user.profile)) {
+    return error(403, "consent_required", "Cần bố mẹ đồng ý trước khi gửi ảnh. Bạn vẫn có thể gõ đề bài nhé.");
+  }
+
   const form = await req.formData().catch(() => null);
   const file = form?.get("image");
   if (!(file instanceof File)) {

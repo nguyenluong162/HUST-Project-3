@@ -1,0 +1,59 @@
+import "server-only";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { AppError } from "@/lib/errors";
+
+export class AuthError extends AppError {}
+
+export interface CurrentUser {
+  id: string;
+  email: string;
+  name: string;
+  role: "student" | "parent" | "admin";
+  profile: {
+    grade: number;
+    birthYear: number | null;
+    addressForm: "minh-ban" | "thay-em";
+    parentEmail: string | null;
+    parentConsentAt: Date | null;
+  } | null;
+}
+
+/** Người dùng đang đăng nhập (đọc phiên từ cookie), hoặc null. */
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return null;
+  const user = await db().user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, email: true, name: true, role: true, profile: true },
+  });
+  if (!user) return null;
+  return {
+    ...user,
+    profile: user.profile && {
+      grade: user.profile.grade,
+      birthYear: user.profile.birthYear,
+      addressForm: user.profile.addressForm === "thay-em" ? "thay-em" : "minh-ban",
+      parentEmail: user.profile.parentEmail,
+      parentConsentAt: user.profile.parentConsentAt,
+    },
+  };
+}
+
+/** Dùng trong trang: chưa đăng nhập → /dang-nhap; chưa có hồ sơ → /bat-dau. */
+export async function requirePageUser(opts: { allowNoProfile?: boolean } = {}) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/dang-nhap");
+  if (!user.profile && !opts.allowNoProfile) redirect("/bat-dau");
+  return user;
+}
+
+/** Dùng trong API: ném AuthError để route trả 401/403. */
+export async function requireApiUser(): Promise<CurrentUser & { profile: NonNullable<CurrentUser["profile"]> }> {
+  const user = await getCurrentUser();
+  if (!user) throw new AuthError("unauthenticated", 401, "Bạn cần đăng nhập.");
+  if (!user.profile) throw new AuthError("onboarding_required", 403, "Bạn cần hoàn thành hồ sơ học tập trước.");
+  return user as CurrentUser & { profile: NonNullable<CurrentUser["profile"]> };
+}

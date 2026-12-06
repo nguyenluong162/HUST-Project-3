@@ -141,7 +141,7 @@ Mọi lời gọi AI đi qua một lớp **AI Orchestrator** ở backend. Lớp 
 | Cơ sở dữ liệu | PostgreSQL 17 + Prisma 7 | Quan hệ rõ ràng, full-text search sẵn có |
 | Kho ảnh | SeaweedFS (tự host, tương thích S3) hoặc S3 | Ảnh đề và bài làm |
 | Cache / hàng đợi | Redis + BullMQ | Giới hạn tần suất, xử lý OCR tài liệu nhiều trang |
-| Xác thực | Auth.js (email/mật khẩu, Google) | Chuẩn, tích hợp Next.js |
+| Xác thực | Better Auth 1.7 (email/mật khẩu, Google) | Bản ổn định, hỗ trợ Prisma 7 và Next.js 16; Auth.js v5 vẫn đang beta |
 | Triển khai | Docker Compose trên máy chủ có VPN tới proxy | Proxy ở IP nội bộ |
 | Giám sát | Log có cấu trúc (pino), bảng `usage_log`, Sentry | Theo dõi lỗi, độ trễ, số token |
 

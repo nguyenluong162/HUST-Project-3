@@ -12,7 +12,10 @@ function provider() {
     baseURL: e.OPENAI_BASE_URL,
     apiKey: e.OPENAI_API_KEY,
     includeUsage: true,
-    supportsStructuredOutputs: true, // proxy (vLLM) hỗ trợ response_format json_schema – đã kiểm chứng
+    // Không dùng json_schema (constrained decoding): với prompt dài, vLLM hay kẹt vòng lặp khoảng trắng
+    // tới hết max_tokens (~50% lỗi khi thử ngày 06/12/2026). Dùng json_object + schema trong prompt
+    // (xem jsonInstruction) + Zod kiểm tra: 16/16 đạt và nhanh hơn.
+    supportsStructuredOutputs: false,
   });
 }
 

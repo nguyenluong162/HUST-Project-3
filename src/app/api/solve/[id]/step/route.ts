@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { currentUserId } from "@/lib/guest";
 import { handle, jsonError, readJson } from "@/lib/http";
+import { requireApiUser } from "@/lib/session";
 import { reviewStep, STEP_MAX_CHARS } from "@/lib/solve/service";
 
 export const maxDuration = 60;
@@ -12,7 +12,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/solve/[id]/step
   const { id } = await ctx.params;
   const body = bodySchema.safeParse(await readJson(req));
   if (!body.success) return jsonError(400, "bad_request", "Nội dung không hợp lệ.");
-  const userId = await currentUserId();
-  if (!userId) return jsonError(404, "not_found", "Không tìm thấy phiên giải bài.");
-  return handle(async () => Response.json(await reviewStep(userId, id, body.data.text)));
+  return handle(async () => {
+    const user = await requireApiUser();
+    return Response.json(await reviewStep(user.id, id, body.data.text));
+  });
 }

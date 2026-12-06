@@ -9,6 +9,7 @@ Gia sư Toán lớp 1–12 (trọng tâm lớp 5–8) theo SGK Kết nối tri t
 | Web + API | Next.js 16.5 (App Router, Cache Components), React 19, TypeScript |
 | Giao diện | Tailwind CSS 4, KaTeX (react-markdown + remark-math) |
 | AI | Vercel AI SDK 7 + `@ai-sdk/openai-compatible` → LiteLLM proxy nội bộ |
+| Đăng nhập | Better Auth (email/mật khẩu; Google khi có cấu hình) |
 | CSDL | PostgreSQL 17 + Prisma 7 (driver adapter `@prisma/adapter-pg`) |
 | Hạ tầng dev | Docker Compose: Postgres (cổng 5433), Redis (6379), SeaweedFS S3 (8333) |
 | Test | Vitest |
@@ -18,7 +19,7 @@ Gia sư Toán lớp 1–12 (trọng tâm lớp 5–8) theo SGK Kết nối tri t
 Yêu cầu: Node 22+, Docker, kết nối VPN tới LLM proxy.
 
 ```bash
-cp .env.example .env        # điền OPENAI_BASE_URL, OPENAI_API_KEY
+cp .env.example .env        # điền OPENAI_BASE_URL, OPENAI_API_KEY, BETTER_AUTH_SECRET
 npm install                 # tự chạy prisma generate
 npm run db:up               # bật Postgres, Redis, S3
 npm run db:migrate          # tạo bảng
@@ -39,6 +40,9 @@ Kiểm tra kết nối: `curl localhost:3000/api/health`
 | `npm run db:up` / `db:down` | Bật / tắt container |
 | `npm run db:migrate` | Tạo và áp migration |
 | `npm run db:studio` | Xem dữ liệu bằng Prisma Studio |
+| `npm run admin -- plan <email> premium [số-ngày]` | Gán gói Premium (`free` để huỷ) |
+| `npm run admin -- role <email> admin` | Đặt vai trò |
+| `npm run admin -- show <email>` | Xem vai trò và các gói |
 
 ## Cấu trúc
 
@@ -63,7 +67,13 @@ src/lib/
   ai/latex-escapes.ts       Sửa lệnh LaTeX bị JSON "nuốt" (\frac → form feed) (có test)
   solve/service.ts          Nghiệp vụ giải bài từng bước
   solve/leak.ts             Phát hiện / che gợi ý lộ đáp án (có test)
-  guest.ts                  Người dùng khách qua cookie (tạm thời, thay bằng FR-AUTH)
+  auth.ts, auth-client.ts   Better Auth (server / trình duyệt)
+  session.ts                Lấy người dùng hiện tại, bắt buộc đăng nhập
+  account/                  Hồ sơ học tập, phụ huynh đồng ý
+  billing/                  Gói, hạn mức theo ngày
+  mailer.ts                 Gửi email (hiện lưu vào hộp thư gửi đi)
+src/proxy.ts                Chuyển người chưa đăng nhập sang /dang-nhap
+scripts/admin.mjs           Gán gói / vai trò (npm run admin)
 evals/                      Bộ đề đánh giá AI (npm run eval)
 docker-compose.yml          Hạ tầng dev
 ```
@@ -80,8 +90,24 @@ docker-compose.yml          Hạ tầng dev
 
 Kế hoạch giải không bao giờ được gửi xuống trình duyệt; đáp án chỉ lộ ra khi học sinh tự giải đúng hoặc chọn xem lời giải.
 
+## Đăng nhập, hồ sơ, hạn mức (FR-AUTH)
+
+- Đăng ký bằng email/mật khẩu (≥ 8 ký tự) → khai báo hồ sơ tại `/bat-dau`: tên, lớp, năm sinh, mục tiêu, cách xưng hô.
+- **Dưới 16 tuổi** (tính thận trọng theo năm sinh: năm nay − năm sinh ≤ 16): bắt buộc email phụ huynh; hệ thống gửi link
+  xác nhận (hiệu lực 7 ngày). Trong lúc chờ học sinh vẫn gõ đề để học, nhưng **chưa gửi ảnh** được.
+- **Chưa có dịch vụ email thật**: email được lưu vào bảng `OutboundEmail`; ở dev xem tại `/dev/email`.
+- **Hạn mức theo ngày (giờ Việt Nam)**, xem `src/lib/billing/plans.ts`. Trừ lượt nguyên tử trong Postgres; AI lỗi thì hoàn lượt.
+
+| Lượt bị trừ | Khi nào |
+|---|---|
+| Giải bài | Tạo phiên giải bài mới |
+| Xem lời giải | Sinh lời giải lần đầu (xem lại không trừ) |
+| Tin nhắn hỏi đáp | Mỗi tin ở trang Hỏi đáp và mỗi câu hỏi thêm sau khi xong bài |
+
+Gợi ý và nhận xét bước giải không trừ lượt (tối đa 3 gợi ý mỗi bài).
+
 ## Lưu ý
 
 - API key của LLM proxy chỉ dùng phía server (`server-only`), không bao giờ gửi xuống trình duyệt.
 - Next.js 16 có nhiều thay đổi so với bản cũ: đọc `node_modules/next/dist/docs/` trước khi viết code (xem `AGENTS.md`).
-- Chưa có: đăng nhập thật (đang dùng người dùng khách qua cookie), hạn mức theo gói, danh sách phiên đã giải. Xem lộ trình ở SRS mục 9.1.
+- Chưa có: quên mật khẩu, dịch vụ email thật, thanh toán, trang quản trị, danh sách bài đã giải. Xem lộ trình ở SRS mục 9.1.
