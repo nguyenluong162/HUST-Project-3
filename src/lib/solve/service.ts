@@ -465,3 +465,24 @@ export async function streamFollowUp(userId: string, id: string, question: strin
   result.consumeStream();
   return textResponse(result.textStream);
 }
+
+// ---------- Danh sách phiên gần đây (trang chủ) ----------
+
+export interface RecentSessionView {
+  id: string;
+  problemText: string;
+  status: SolveSessionView["status"];
+  hintsUsed: number;
+  maxHints: number;
+  createdAt: Date;
+}
+
+export async function listRecentSessions(userId: string, take = 5): Promise<RecentSessionView[]> {
+  const rows = await db().solveSession.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take,
+    select: { id: true, problemText: true, status: true, hintsUsed: true, createdAt: true },
+  });
+  return rows.map((r) => ({ ...r, maxHints: MAX_HINTS }));
+}

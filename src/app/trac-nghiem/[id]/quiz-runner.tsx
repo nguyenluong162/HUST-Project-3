@@ -26,8 +26,8 @@ export function QuizRunner({ quiz, initialResult }: { quiz: QuizTakeView; initia
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-xl font-semibold">{quiz.topic}</h1>
-        <p className="text-sm text-muted">
+        <h1 className="display text-[2rem] sm:text-[2.75rem]">{quiz.topic}</h1>
+        <p className="mt-2 text-sm text-ink-soft">
           Lớp {quiz.grade} · {DIFFICULTY[quiz.difficulty]} · {quiz.questions.length} câu
           {quiz.timeLimitS ? ` · ${Math.round(quiz.timeLimitS / 60)} phút` : ""}
         </p>
@@ -102,22 +102,27 @@ function Taking({ quiz, onDone }: { quiz: QuizTakeView; onDone: (r: QuizResultVi
 
   return (
     <>
-      <ol className="flex flex-col gap-6">
+      <ol className="flex flex-col gap-5">
         {quiz.questions.map((q, qi) => (
           <li key={q.id}>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 flex gap-2">
-                <span className="font-semibold tabular-nums">Câu {qi + 1}.</span>
-              </legend>
-              <Markdown>{q.stem}</Markdown>
-              <div className="mt-1 grid gap-2">
+            <fieldset className="panel">
+              <legend className="sr-only">Câu {qi + 1}</legend>
+              <div className="grid grid-cols-[3rem_1fr] border-b-2 border-ink">
+                <span aria-hidden className={`display flex items-start justify-center pt-2.5 text-xl ${answers[qi] >= 0 ? "bg-ink text-paper" : ""}`}>
+                  {qi + 1}
+                </span>
+                <div className="min-w-0 border-l-2 border-ink px-3 py-3">
+                  <Markdown>{q.stem}</Markdown>
+                </div>
+              </div>
+              <div className="grid sm:grid-cols-2">
                 {q.options.map((o, oi) => {
                   const chosen = answers[qi] === oi;
                   return (
                     <label
                       key={oi}
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${
-                        chosen ? "border-accent bg-accent-soft" : "border-line hover:border-accent/50"
+                      className={`flex min-h-12 cursor-pointer items-center gap-3 border-rule px-3 py-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-signal [&:not(:first-child)]:border-t-2 sm:[&:nth-child(2)]:border-t-0 sm:[&:nth-child(even)]:border-l-2 ${
+                        chosen ? "bg-signal-wash" : "hover:bg-wash"
                       }`}
                     >
                       <input
@@ -129,8 +134,8 @@ function Taking({ quiz, onDone }: { quiz: QuizTakeView; onDone: (r: QuizResultVi
                       />
                       <span
                         aria-hidden
-                        className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
-                          chosen ? "border-accent bg-accent text-white dark:text-black" : "border-line"
+                        className={`flex size-7 shrink-0 items-center justify-center border-2 text-sm font-bold ${
+                          chosen ? "border-ink bg-signal text-[#0b1f3a]" : "border-ink"
                         }`}
                       >
                         {LABELS[oi]}
@@ -148,33 +153,33 @@ function Taking({ quiz, onDone }: { quiz: QuizTakeView; onDone: (r: QuizResultVi
         ))}
       </ol>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-background py-3">
-        <span className="text-sm tabular-nums text-muted">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t-2 border-ink bg-paper py-3">
+        <span className="text-sm font-semibold">
           Đã làm {answered}/{quiz.questions.length}
         </span>
         {left !== null && (
           <span
             role="timer"
             aria-label="Thời gian còn lại"
-            className={`text-sm font-semibold tabular-nums ${left <= 60 ? "text-rose-600" : ""}`}
+            className={`tag text-sm ${left <= 60 ? "border-bad bg-bad-wash text-bad" : ""}`}
           >
             {fmtClock(left)}
           </span>
         )}
         <span className="flex-1" />
         {error && (
-          <span role="alert" className="w-full text-sm text-red-600">
+          <span role="alert" className="alert w-full">
             {error}
           </span>
         )}
         {confirm ? (
           <span className="flex items-center gap-3 text-sm">
-            <span className="text-muted">Còn {quiz.questions.length - answered} câu chưa làm. Nộp luôn?</span>
-            <button type="button" onClick={submit} disabled={submitting} className="font-medium text-accent">
-              Nộp
-            </button>
-            <button type="button" onClick={() => setConfirm(false)} className="text-muted">
+            <span className="font-semibold">Còn {quiz.questions.length - answered} câu chưa làm. Nộp luôn?</span>
+            <button type="button" onClick={() => setConfirm(false)} className="btn btn-sm">
               Làm tiếp
+            </button>
+            <button type="button" onClick={submit} disabled={submitting} className="btn btn-sm btn-ink">
+              Nộp
             </button>
           </span>
         ) : (
@@ -182,7 +187,7 @@ function Taking({ quiz, onDone }: { quiz: QuizTakeView; onDone: (r: QuizResultVi
             type="button"
             disabled={submitting}
             onClick={() => (answered < quiz.questions.length ? setConfirm(true) : submit())}
-            className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-50 dark:text-black"
+            className="btn btn-primary"
           >
             {submitting ? "Đang chấm…" : "Nộp bài"}
           </button>
@@ -195,19 +200,24 @@ function Taking({ quiz, onDone }: { quiz: QuizTakeView; onDone: (r: QuizResultVi
 function Result({ result, onRetry }: { result: QuizResultView; onRetry: () => void }) {
   return (
     <>
-      <section aria-label="Kết quả" className="rounded-2xl bg-accent-soft px-5 py-4">
-        <p className="text-3xl font-semibold tabular-nums">{fmtScore(result.score)} điểm</p>
-        <p className="text-sm text-muted">
+      <section aria-label="Kết quả" className="panel grid grid-cols-[auto_1fr]">
+        <p className="display flex flex-col items-center justify-center bg-ink px-5 py-4 text-paper">
+          <span className="text-[3.5rem]">{fmtScore(result.score)}</span>
+          <span className="mt-1 text-sm">điểm</span>
+        </p>
+        <div className="flex flex-col justify-center gap-3 border-l-2 border-ink px-4 py-4">
+        <p className="text-[0.9375rem] font-semibold">
           Đúng {result.correct}/{result.total} câu
           {result.durationS !== null && ` · ${fmtDuration(result.durationS)}`}
         </p>
-        <div className="mt-3 flex gap-3 text-sm">
-          <button type="button" onClick={onRetry} className="rounded-full bg-accent px-4 py-1.5 font-medium text-white dark:text-black">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={onRetry} className="btn btn-sm btn-primary">
             Làm lại
           </button>
-          <Link href="/trac-nghiem" className="rounded-full border border-line bg-background px-4 py-1.5">
+          <Link href="/trac-nghiem" className="btn btn-sm">
             Đề mới
           </Link>
+        </div>
         </div>
       </section>
 
@@ -216,43 +226,47 @@ function Result({ result, onRetry }: { result: QuizResultView; onRetry: () => vo
           const right = q.chosen === q.answerIndex;
           return (
             <li key={q.id} className="flex flex-col gap-2">
-              <p className="flex items-baseline gap-2">
-                <span className="font-semibold tabular-nums">Câu {qi + 1}.</span>
-                <span className={`text-xs font-semibold uppercase tracking-wide ${right ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
-                  {right ? "Đúng" : q.chosen < 0 ? "Bỏ trống" : "Sai"}
+              <div className="panel">
+              <div className="grid grid-cols-[3rem_1fr] border-b-2 border-ink">
+                <span className={`display flex flex-col items-center justify-start pt-2.5 text-xl text-paper ${right ? "bg-ok" : "bg-bad"}`}>
+                  {qi + 1}
+                  <span className="mt-1 font-sans text-[0.625rem] font-bold">{right ? "Đúng" : q.chosen < 0 ? "Bỏ trống" : "Sai"}</span>
                 </span>
-              </p>
-              <Markdown>{q.stem}</Markdown>
-              <div className="grid gap-2">
+                <div className="min-w-0 border-l-2 border-ink px-3 py-3">
+                  <Markdown>{q.stem}</Markdown>
+                </div>
+              </div>
+              <div className="grid">
                 {q.options.map((o, oi) => {
                   const isKey = oi === q.answerIndex;
                   const isWrongPick = oi === q.chosen && !isKey;
                   return (
                     <div
                       key={oi}
-                      className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${
-                        isKey
-                          ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40"
-                          : isWrongPick
-                            ? "border-rose-500 bg-rose-50 dark:bg-rose-950/40"
-                            : "border-line"
+                      className={`flex min-h-12 items-center gap-3 px-3 py-2 [&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule ${
+                        isKey ? "bg-ok-wash" : isWrongPick ? "bg-bad-wash" : ""
                       }`}
                     >
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-line text-xs font-semibold">
+                      <span
+                        className={`flex size-7 shrink-0 items-center justify-center border-2 text-sm font-bold ${
+                          isKey ? "border-ok bg-ok text-paper" : isWrongPick ? "border-bad bg-bad text-paper" : "border-ink"
+                        }`}
+                      >
                         {LABELS[oi]}
                       </span>
                       <span className="min-w-0 flex-1">
                         <Markdown>{o}</Markdown>
                       </span>
-                      {isKey && <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Đáp án</span>}
-                      {isWrongPick && <span className="text-xs font-medium text-rose-700 dark:text-rose-400">Bạn chọn</span>}
+                      {isKey && <span className="text-xs font-bold text-ok">Đáp án</span>}
+                      {isWrongPick && <span className="text-xs font-bold text-bad">Bạn chọn</span>}
                     </div>
                   );
                 })}
               </div>
-              <div className="rounded-xl border border-line px-4 py-3 text-sm">
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Lời giải</p>
+              <div className="border-t-2 border-ink bg-wash px-3 py-3 text-sm">
+                <p className="mb-1 text-xs font-bold">Lời giải</p>
                 <Markdown>{q.explanation}</Markdown>
+              </div>
               </div>
               <ReportButton questionId={q.id} initiallyReported={q.reported} />
             </li>
@@ -268,10 +282,10 @@ function ReportButton({ questionId, initiallyReported }: { questionId: string; i
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
 
-  if (state === "done") return <p className="text-xs text-muted">Đã báo câu này. Cảm ơn bạn!</p>;
+  if (state === "done") return <p className="text-xs text-ink-soft">Đã báo câu này. Cảm ơn bạn!</p>;
   if (state === "idle") {
     return (
-      <button type="button" onClick={() => setState("open")} className="self-start text-xs text-muted underline-offset-4 hover:underline">
+      <button type="button" onClick={() => setState("open")} className="self-start text-xs font-semibold text-ink-soft underline decoration-rule decoration-2 underline-offset-4 hover:text-ink">
         Báo câu hỏi sai
       </button>
     );
@@ -302,15 +316,15 @@ function ReportButton({ questionId, initiallyReported }: { questionId: string; i
         rows={2}
         placeholder="Sai ở đâu? (không bắt buộc)"
         aria-label="Lý do báo sai"
-        className="rounded-xl border border-line bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+        className="field text-sm"
       />
-      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="alert">{error}</p>}
       <div className="flex gap-3 text-sm">
-        <button type="submit" disabled={state === "sending"} className="font-medium text-accent">
-          {state === "sending" ? "Đang gửi…" : "Gửi"}
-        </button>
-        <button type="button" onClick={() => setState("idle")} className="text-muted">
+        <button type="button" onClick={() => setState("idle")} className="btn btn-sm">
           Huỷ
+        </button>
+        <button type="submit" disabled={state === "sending"} className="btn btn-sm btn-ink">
+          {state === "sending" ? "Đang gửi…" : "Gửi báo cáo"}
         </button>
       </div>
     </form>

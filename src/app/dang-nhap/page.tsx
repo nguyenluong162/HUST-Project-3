@@ -6,13 +6,18 @@ import { getCurrentUser } from "@/lib/session";
 
 export default function Page() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
-      <h1 className="text-xl font-semibold">Đăng nhập</h1>
-      <p className="mb-6 text-sm text-muted">Gia sư Toán · Chào mừng bạn quay lại.</p>
-      <Suspense>
-        <RedirectIfSignedIn />
-      </Suspense>
-      <AuthForm mode="sign-in" googleEnabled={isGoogleEnabled()} />
+    <main className="page-narrow flex flex-1 flex-col justify-center py-12">
+      <p className="display mb-6 text-[1.375rem]">
+        Gia sư <span className="text-signal">Toán</span>
+      </p>
+      <div className="panel p-5 sm:p-6">
+        <h1 className="display text-[2.25rem]">Đăng nhập</h1>
+        <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Chào mừng bạn quay lại.</p>
+        <Suspense>
+          <RedirectIfSignedIn />
+        </Suspense>
+        <AuthForm mode="sign-in" googleEnabled={isGoogleEnabled()} />
+      </div>
     </main>
   );
 }

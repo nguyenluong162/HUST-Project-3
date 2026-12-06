@@ -47,19 +47,19 @@ export function AuthForm({ mode, googleEnabled }: { mode: "sign-in" | "sign-up";
   return (
     <div className="flex flex-col gap-5">
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Email</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Email</span>
           <input
             type="email"
             required
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-xl border border-line bg-background px-3 py-2 outline-none focus:border-accent"
+            className="field"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Mật khẩu</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Mật khẩu</span>
           <input
             type="password"
             required
@@ -67,19 +67,19 @@ export function AuthForm({ mode, googleEnabled }: { mode: "sign-in" | "sign-up";
             autoComplete={signUp ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-xl border border-line bg-background px-3 py-2 outline-none focus:border-accent"
+            className="field"
           />
-          {signUp && <span className="text-xs text-muted">Ít nhất 8 ký tự.</span>}
+          {signUp && <span className="text-xs text-ink-soft">Ít nhất 8 ký tự.</span>}
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="alert">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={busy}
-          className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-50 dark:text-black"
+          className="btn btn-primary mt-2 w-full"
         >
           {busy ? "Đang xử lý…" : signUp ? "Tạo tài khoản" : "Đăng nhập"}
         </button>
@@ -89,15 +89,15 @@ export function AuthForm({ mode, googleEnabled }: { mode: "sign-in" | "sign-up";
         <button
           type="button"
           onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/" })}
-          className="rounded-full border border-line px-5 py-2 text-sm"
+          className="btn w-full"
         >
           Tiếp tục với Google
         </button>
       )}
 
-      <p className="text-sm text-muted">
+      <p className="text-sm">
         {signUp ? "Đã có tài khoản? " : "Chưa có tài khoản? "}
-        <Link href={signUp ? "/dang-nhap" : "/dang-ky"} className="text-accent underline-offset-4 hover:underline">
+        <Link href={signUp ? "/dang-nhap" : "/dang-ky"} className="link">
           {signUp ? "Đăng nhập" : "Đăng ký"}
         </Link>
       </p>

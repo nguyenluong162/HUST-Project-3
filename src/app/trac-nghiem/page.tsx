@@ -8,7 +8,7 @@ import { QuizCreator } from "./quiz-creator";
 
 export default function QuizPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-6">
+    <main className="page flex flex-1 flex-col py-6">
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <Content />
       </Suspense>
@@ -24,30 +24,30 @@ async function Content() {
   return (
     <>
       <AppHeader user={user} active="quiz" />
-      <h1 className="mb-1 text-xl font-semibold">Trắc nghiệm</h1>
-      <p className="mb-5 text-sm text-muted">Chọn chủ đề, gia sư soạn đề và kiểm tra lại từng đáp án trước khi giao.</p>
+      <h1 className="display text-[2.25rem] sm:text-5xl">Trắc nghiệm</h1>
+      <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Chọn chủ đề, gia sư soạn đề và kiểm tra lại từng đáp án trước khi giao.</p>
       <QuizCreator defaultGrade={user.profile!.grade} />
 
       <section aria-labelledby="my-quizzes" className="mt-10">
-        <h2 id="my-quizzes" className="mb-3 text-sm font-semibold">
+        <h2 id="my-quizzes" className="display mb-3 text-2xl">
           Đề của bạn
         </h2>
         {quizzes.length === 0 ? (
-          <p className="text-sm text-muted">Chưa có đề nào.</p>
+          <p className="border-2 border-dashed border-rule bg-paper px-4 py-3 text-sm">Chưa có đề nào. Chọn chủ đề ở trên để tạo đề đầu tiên.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-line border-y border-line">
+          <ul className="panel flex flex-col">
             {quizzes.map((q) => (
-              <li key={q.id}>
-                <Link href={`/trac-nghiem/${q.id}`} className="flex items-baseline gap-3 py-3 hover:bg-accent-soft/50">
+              <li key={q.id} className="[&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule">
+                <Link href={`/trac-nghiem/${q.id}`} className="flex min-h-14 items-center gap-3 px-3 py-3 hover:bg-wash">
                   <span className="flex-1">
-                    <span className="block font-medium">{q.topic}</span>
-                    <span className="text-xs text-muted">
+                    <span className="block font-semibold">{q.topic}</span>
+                    <span className="text-xs text-ink-soft">
                       Lớp {q.grade} · {DIFFICULTY_LABEL[q.difficulty]} · {q.questionCount} câu
                       {q.attempts > 0 && ` · đã làm ${q.attempts} lần`}
                     </span>
                   </span>
-                  <span className="text-sm tabular-nums">
-                    {q.bestScore === null ? <span className="text-muted">Chưa làm</span> : `${fmtScore(q.bestScore)} điểm`}
+                  <span className="text-sm font-bold">
+                    {q.bestScore === null ? <span className="tag border-rule font-semibold text-ink-soft">Chưa làm</span> : `${fmtScore(q.bestScore)} điểm`}
                   </span>
                 </Link>
               </li>

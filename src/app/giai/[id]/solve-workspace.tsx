@@ -6,11 +6,11 @@ import type { SolveMessageView, SolveSessionView } from "@/lib/solve/service";
 
 type Pending = "hint" | "step" | "solution" | "ask" | null;
 
-const VERDICT: Record<string, { label: string; dot: string; text: string }> = {
-  correct: { label: "Đúng rồi", dot: "bg-emerald-600", text: "text-emerald-700 dark:text-emerald-400" },
-  partial: { label: "Gần đúng", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" },
-  incorrect: { label: "Chưa đúng", dot: "bg-rose-500", text: "text-rose-700 dark:text-rose-400" },
-  question: { label: "Giải đáp", dot: "bg-sky-500", text: "text-sky-700 dark:text-sky-400" },
+const VERDICT: Record<string, { label: string; cell: string; icon: "check" | "half" | "cross" | "ask" }> = {
+  correct: { label: "Đúng rồi", cell: "bg-ok text-paper", icon: "check" },
+  partial: { label: "Gần đúng", cell: "bg-warn text-paper", icon: "half" },
+  incorrect: { label: "Chưa đúng", cell: "bg-bad text-paper", icon: "cross" },
+  question: { label: "Giải đáp", cell: "bg-ink text-paper", icon: "ask" },
 };
 
 async function errorMessage(res: Response) {
@@ -133,39 +133,42 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
   const hasSolution = view.messages.some((m) => m.kind === "solution");
 
   return (
-    <div className="flex flex-1 flex-col gap-5">
-      <section aria-labelledby="problem-title" className="rounded-2xl border border-line px-4 py-4">
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-          <h1 id="problem-title" className="text-sm font-semibold text-foreground">
+    <div className="flex flex-1 flex-col gap-4">
+      <section aria-labelledby="problem-title" className="panel">
+        <div className="flex min-h-12 flex-wrap items-center gap-2 border-b-2 border-ink px-3 py-2">
+          <h1 id="problem-title" className="display mr-auto text-lg">
             Đề bài
           </h1>
-          {view.grade && <span className="rounded-full bg-accent-soft px-2 py-0.5">Lớp {view.grade}</span>}
-          {view.topic && <span className="rounded-full bg-accent-soft px-2 py-0.5">{view.topic}</span>}
-          {view.problemType && <span className="rounded-full bg-accent-soft px-2 py-0.5">{view.problemType}</span>}
+          {view.grade && <span className="tag">Lớp {view.grade}</span>}
+          {view.topic && <span className="tag border-rule">{view.topic}</span>}
+          {view.problemType && <span className="tag border-rule">{view.problemType}</span>}
         </div>
-        <Markdown>{view.problemText}</Markdown>
+        <div className="px-3 py-3 text-[1.0625rem]">
+          <Markdown>{view.problemText}</Markdown>
+        </div>
       </section>
 
       {view.messages.length === 0 && open && (
-        <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted">
-          Hãy thử tự làm bước đầu tiên rồi gửi lên, mình sẽ nhận xét. Bí quá thì bấm <strong>Gợi ý</strong>.
+        <p className="border-2 border-dashed border-rule bg-paper px-4 py-3 text-sm">
+          Thử tự làm bước đầu tiên rồi gửi lên, mình sẽ nhận xét. Bí quá thì bấm ô <strong>Gợi ý 1</strong> ở dưới.
         </p>
       )}
 
-      <ol className="flex flex-col gap-3" aria-live="polite">
+      <ol className="flex flex-col gap-4" aria-live="polite">
         {view.messages.map((m) => (
           <li key={m.id}>
             <MessageItem message={m} />
           </li>
         ))}
-        {pending === "hint" && <li className="text-sm text-muted">Đang nghĩ gợi ý…</li>}
-        {pending === "step" && <li className="text-sm text-muted">Đang xem bài làm của bạn…</li>}
+        {pending === "hint" && <Thinking>Đang nghĩ gợi ý…</Thinking>}
+        {pending === "step" && <Thinking>Đang xem bài làm của bạn…</Thinking>}
       </ol>
 
       {view.status === "solved" && (
-        <div className="rounded-xl bg-accent-soft px-4 py-3 text-sm">
-          <p className="font-semibold">Bạn đã tự giải được bài này!</p>
+        <div className="relative overflow-hidden border-2 border-ok bg-ok-wash px-4 py-3">
+          <p className="display text-xl">Bạn đã tự giải được bài này!</p>
           {view.finalAnswer && <Markdown>{`Đáp án: ${view.finalAnswer}`}</Markdown>}
+          <span aria-hidden className="diag absolute right-3 top-3 size-8 text-signal" />
         </div>
       )}
 
@@ -176,115 +179,237 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
           e.preventDefault();
           submit();
         }}
-        className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-line bg-background pb-3 pt-3"
+        className="sticky bottom-0 mt-auto flex flex-col gap-3 border-t-2 border-ink bg-paper pb-3 pt-3"
       >
+        <HintLadder
+          used={view.hintsUsed}
+          max={view.maxHints}
+          open={open}
+          solved={view.status === "solved"}
+          hasSolution={hasSolution}
+          pending={pending}
+          busy={busy}
+          confirmReveal={confirmReveal}
+          onHint={askHint}
+          onReveal={() => (open && hintsLeft > 0 ? setConfirmReveal(true) : reveal())}
+          onConfirm={reveal}
+          onCancel={() => setConfirmReveal(false)}
+        />
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="alert">
             {error}
           </p>
         )}
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
-          }}
-          rows={3}
-          aria-label={open ? "Bước giải hoặc câu hỏi" : "Câu hỏi thêm"}
-          placeholder={open ? "Viết bước giải, đáp số hoặc câu hỏi…" : "Hỏi thêm về bài này…"}
-          className="w-full resize-y rounded-xl border border-line bg-background px-3 py-2 outline-none focus:border-accent"
-        />
-
-        <div className="flex flex-wrap items-center gap-2">
-          {open && (
-            <button
-              type="button"
-              onClick={askHint}
-              disabled={busy || hintsLeft <= 0}
-              className="rounded-full border border-line px-4 py-2 text-sm disabled:opacity-50"
-            >
-              {hintsLeft > 0 ? `Gợi ý ${view.hintsUsed + 1}/${view.maxHints}` : "Hết gợi ý"}
-            </button>
-          )}
-          {!hasSolution &&
-            (confirmReveal ? (
-              <span className="flex items-center gap-2 text-sm">
-                <span className="text-muted">Xem luôn lời giải?</span>
-                <button type="button" onClick={reveal} disabled={busy} className="font-medium text-accent">
-                  Xem
-                </button>
-                <button type="button" onClick={() => setConfirmReveal(false)} className="text-muted">
-                  Thôi
-                </button>
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => (open && hintsLeft > 0 ? setConfirmReveal(true) : reveal())}
-                disabled={busy}
-                className="px-2 py-2 text-sm text-muted underline-offset-4 hover:underline disabled:opacity-50"
-              >
-                {pending === "solution" ? "Đang trình bày…" : "Xem lời giải"}
-              </button>
-            ))}
-          <span className="flex-1" />
-          <button
-            type="submit"
-            disabled={!input.trim() || busy}
-            className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-40 dark:text-black"
-          >
+        <div className="flex items-stretch">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+            }}
+            rows={2}
+            aria-label={open ? "Bước giải hoặc câu hỏi" : "Câu hỏi thêm"}
+            placeholder={open ? "Viết bước giải, đáp số hoặc câu hỏi…" : "Hỏi thêm về bài này…"}
+            className="field min-h-12 flex-1 resize-y"
+          />
+          <button type="submit" disabled={!input.trim() || busy} className="btn btn-primary -ml-0.5 px-4">
             Gửi
           </button>
         </div>
-        <p className="text-xs text-muted">Ctrl/⌘ + Enter để gửi · AI có thể sai, hãy kiểm tra lại.</p>
+        <p className="text-xs text-ink-soft">Ctrl/⌘ + Enter để gửi · AI có thể sai, hãy kiểm tra lại.</p>
       </form>
     </div>
+  );
+}
+
+/**
+ * Thang gợi ý: một hàng ô lưới (Gợi ý 1…n, Lời giải). Ô đã mở được dựng đầy;
+ * ô kế tiếp là nút mở gợi ý; ô cuối là nút xem lời giải.
+ */
+function HintLadder(props: {
+  used: number;
+  max: number;
+  open: boolean;
+  solved: boolean;
+  hasSolution: boolean;
+  pending: Pending;
+  busy: boolean;
+  confirmReveal: boolean;
+  onHint: () => void;
+  onReveal: () => void;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { used, max, open, solved, hasSolution, pending, busy, confirmReveal } = props;
+
+  if (confirmReveal) {
+    return (
+      <div role="group" aria-label="Xác nhận xem lời giải" className="flex min-h-12 items-center gap-2 border-2 border-signal bg-signal-wash pl-3">
+        <p className="mr-auto text-sm font-semibold">Còn {max - used} gợi ý. Xem luôn lời giải?</p>
+        <button type="button" onClick={props.onCancel} className="btn btn-sm border-0">
+          Thôi, tự làm tiếp
+        </button>
+        <button type="button" onClick={props.onConfirm} disabled={busy} className="btn btn-sm btn-ink border-0">
+          Xem
+        </button>
+      </div>
+    );
+  }
+
+  const levels = Array.from({ length: max }, (_, i) => i + 1);
+  return (
+    <div
+      role="group"
+      aria-label={solved ? `Bạn đã tự giải, dùng ${used}/${max} gợi ý` : `Đã dùng ${used}/${max} gợi ý`}
+      className="relative grid border-2 border-ink"
+      style={{ gridTemplateColumns: `repeat(${max}, 1fr) 1.35fr` }}
+    >
+      {solved && <span aria-hidden className="diag ladder-fill pointer-events-none absolute inset-0 z-10 text-signal" />}
+      {levels.map((n) => {
+        const done = n <= used;
+        const next = open && n === used + 1;
+        const base = "relative flex h-12 items-center justify-center gap-1.5 text-sm font-semibold [&:not(:first-child)]:border-l-2 [&:not(:first-child)]:border-ink";
+        if (done) {
+          return (
+            <div key={n} className={`${base} overflow-hidden`}>
+              <span aria-hidden className="ladder-fill absolute inset-0 bg-ink" />
+              <span className="relative text-paper">
+                <span className="sr-only">Đã mở </span>Gợi ý {n}
+              </span>
+            </div>
+          );
+        }
+        if (next) {
+          return (
+            <button key={n} type="button" onClick={props.onHint} disabled={busy} className={`${base} bg-signal-wash outline-2 -outline-offset-4 outline-signal hover:bg-signal disabled:cursor-wait`}>
+              {pending === "hint" ? "Đang nghĩ…" : `Gợi ý ${n}`}
+            </button>
+          );
+        }
+        return (
+          <div key={n} className={`${base} text-ink-soft`}>
+            Gợi ý {n}
+          </div>
+        );
+      })}
+      {hasSolution || solved ? (
+        <div className="relative flex h-12 items-center justify-center overflow-hidden border-l-2 border-ink text-sm font-semibold">
+          <span aria-hidden className={`ladder-fill absolute inset-0 ${solved ? "bg-signal" : "bg-ink"}`} />
+          <span className={`relative ${solved ? "text-[#0b1f3a]" : "text-paper"}`}>{solved ? "Tự giải" : "Lời giải"}</span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={props.onReveal}
+          disabled={busy}
+          className="flex h-12 items-center justify-center border-l-2 border-ink text-sm font-semibold underline decoration-rule decoration-2 underline-offset-4 hover:bg-wash disabled:cursor-wait"
+        >
+          {pending === "solution" ? "Đang trình bày…" : "Lời giải"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Thinking({ children }: { children: React.ReactNode }) {
+  return (
+    <li role="status" className="flex items-center gap-2 text-sm text-ink-soft">
+      <span aria-hidden className="size-3 border-2 border-signal bg-signal-wash" />
+      {children}
+    </li>
+  );
+}
+
+/** Khối tin nhắn: ô vuông bên trái mang nhãn, nội dung bên phải. */
+function Block({ cell, label, children }: { cell: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <div className="panel grid grid-cols-[3rem_1fr]">
+      <div>{cell}</div>
+      <div className="min-w-0 border-l-2 border-ink px-3 py-3">
+        <p className="mb-1 text-xs font-bold">{label}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function VerdictIcon({ kind }: { kind: "check" | "half" | "cross" | "ask" }) {
+  const d = {
+    check: "M5 12.5l4.5 4.5L19 7.5",
+    half: "M5 19L19 5V19Z",
+    cross: "M6 6l12 12M18 6L6 18",
+    ask: "M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.7V15M12 18.5v.5",
+  }[kind];
+  return (
+    <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square">
+      {kind === "half" ? (
+        <>
+          <rect x="5" y="5" width="14" height="14" strokeWidth="2" />
+          <path d={d} fill="currentColor" stroke="none" />
+        </>
+      ) : (
+        <path d={d} />
+      )}
+    </svg>
   );
 }
 
 function MessageItem({ message: m }: { message: SolveMessageView }) {
   if (m.role === "user") {
     return (
-      <div className="ml-auto w-fit max-w-[85%] rounded-2xl bg-accent-soft px-4 py-2">
+      <div className="ml-auto w-fit max-w-[85%] border-2 border-ink bg-wash px-4 py-2">
+        <p className="sr-only">Bạn:</p>
         <Markdown>{m.content}</Markdown>
       </div>
     );
   }
 
   if (m.kind === "hint") {
+    const level = String(m.meta?.level ?? "");
     return (
-      <div className="rounded-2xl border border-line px-4 py-3">
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent">Gợi ý {String(m.meta?.level ?? "")}</p>
+      <Block
+        label={`Gợi ý ${level}`}
+        cell={
+          <div aria-hidden className="display flex size-12 items-center justify-center border-b-2 border-ink bg-signal text-2xl text-[#0b1f3a]">
+            {level}
+          </div>
+        }
+      >
         <Markdown>{m.content}</Markdown>
-      </div>
+      </Block>
     );
   }
 
   if (m.kind === "feedback") {
     const v = VERDICT[String(m.meta?.verdict)] ?? VERDICT.question;
     return (
-      <div className="rounded-2xl border border-line px-4 py-3">
-        <p className={`mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide ${v.text}`}>
-          <span aria-hidden className={`size-2 rounded-full ${v.dot}`} />
-          {v.label}
-        </p>
+      <Block
+        label={v.label}
+        cell={
+          <div className={`flex size-12 items-center justify-center border-b-2 border-ink ${v.cell}`}>
+            <VerdictIcon kind={v.icon} />
+          </div>
+        }
+      >
         <Markdown>{m.content}</Markdown>
-      </div>
+      </Block>
     );
   }
 
   if (m.kind === "solution") {
     return (
-      <div className="rounded-2xl border border-line px-4 py-4">
-        <p className="mb-2 text-sm font-semibold">Lời giải</p>
-        {m.content ? <Markdown>{m.content}</Markdown> : <p className="text-sm text-muted">Đang trình bày…</p>}
-      </div>
+      <section className="panel">
+        <h2 className="display flex h-12 items-center border-b-2 border-ink bg-ink px-3 text-lg text-paper">Lời giải</h2>
+        <div className="px-3 py-3">
+          {m.content ? <Markdown>{m.content}</Markdown> : <p className="text-sm text-ink-soft">Đang trình bày…</p>}
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-line px-4 py-3">
-      {m.content ? <Markdown>{m.content}</Markdown> : <p className="text-sm text-muted">Đang trả lời…</p>}
+    <div className="panel px-3 py-3">
+      {m.content ? <Markdown>{m.content}</Markdown> : <p className="text-sm text-ink-soft">Đang trả lời…</p>}
     </div>
   );
 }

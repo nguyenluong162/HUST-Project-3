@@ -17,7 +17,7 @@ const TIMERS: [string, number | null][] = [
   ["45 phút", 2700],
 ];
 
-const field = "rounded-xl border border-line bg-background px-3 py-2 outline-none focus:border-accent";
+const field = "field";
 
 interface Progress {
   message: string;
@@ -82,22 +82,22 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
 
   return (
     <form onSubmit={create} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Chủ đề</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="field-label">Chủ đề</span>
         <input
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           required
           minLength={2}
           maxLength={200}
-          placeholder="Ví dụ: Phân số, Tỉ lệ thức, Định lí Pythagore"
+          placeholder="Ví dụ: Phân số, Tỉ lệ thức"
           className={field}
         />
       </label>
 
-      <div className="grid grid-cols-3 gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Lớp</span>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Lớp</span>
           <select value={grade} onChange={(e) => setGrade(Number(e.target.value))} className={field}>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
               <option key={g} value={g}>
@@ -106,8 +106,8 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Số câu</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Số câu</span>
           <select value={count} onChange={(e) => setCount(Number(e.target.value))} className={field}>
             {COUNTS.map((c) => (
               <option key={c} value={c}>
@@ -116,8 +116,8 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Thời gian</span>
+        <label className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
+          <span className="field-label">Thời gian</span>
           <select value={timer} onChange={(e) => setTimer(Number(e.target.value))} className={field}>
             {TIMERS.map(([label], i) => (
               <option key={label} value={i}>
@@ -128,15 +128,15 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
         </label>
       </div>
 
-      <fieldset className="flex flex-col gap-1 text-sm">
-        <legend className="mb-1 font-medium">Độ khó</legend>
-        <div className="flex gap-2">
-          {DIFFICULTIES.map(([v, label]) => (
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="field-label mb-1.5">Độ khó</legend>
+        <div className="grid grid-cols-3 border-2 border-ink bg-paper">
+          {DIFFICULTIES.map(([v, label], i) => (
             <label
               key={v}
-              className={`cursor-pointer rounded-full border px-4 py-1.5 ${
-                difficulty === v ? "border-accent bg-accent-soft font-medium" : "border-line"
-              }`}
+              className={`flex h-12 cursor-pointer items-center justify-center text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-signal ${
+                i > 0 ? "border-l-2 border-ink" : ""
+              } ${difficulty === v ? "bg-ink text-paper" : "hover:bg-wash"}`}
             >
               <input
                 type="radio"
@@ -153,24 +153,28 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
       </fieldset>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="alert">
           {error}
         </p>
       )}
 
       {busy ? (
         <div role="status" className="flex flex-col gap-2">
-          <div className="h-2 overflow-hidden rounded-full bg-accent-soft">
-            <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${Math.max(pct, 5)}%` }} />
+          <div aria-hidden className="flex border-2 border-ink bg-paper">
+            {Array.from({ length: progress.total }, (_, i) => (
+              <span key={i} className={`h-6 flex-1 [&:not(:first-child)]:border-l-2 [&:not(:first-child)]:border-ink ${i < progress.done ? "bg-ink" : i === progress.done ? "bg-signal-wash" : ""}`} />
+            ))}
           </div>
-          <p className="text-sm text-muted">{progress.message}</p>
-          <p className="text-xs text-muted">Mỗi câu đều được giải lại để kiểm tra đáp án, nên cần vài chục giây.</p>
+          <p className="text-sm font-semibold">
+            {progress.message} <span className="sr-only">({pct}%)</span>
+          </p>
+          <p className="text-xs text-ink-soft">Mỗi câu đều được giải lại để kiểm tra đáp án, nên cần vài chục giây.</p>
         </div>
       ) : (
         <button
           type="submit"
           disabled={topic.trim().length < 2}
-          className="self-start rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-40 dark:text-black"
+          className="btn btn-primary self-start"
         >
           Tạo đề
         </button>

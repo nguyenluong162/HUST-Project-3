@@ -21,7 +21,7 @@ export interface ProfileFormValues {
   parentEmail: string;
 }
 
-const field = "rounded-xl border border-line bg-background px-3 py-2 outline-none focus:border-accent";
+const field = "field";
 
 export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValues; currentYear: number }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveProfileAction, {});
@@ -37,14 +37,14 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Tên của bạn</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="field-label">Tên của bạn</span>
         <input name="name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={field} />
       </label>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Lớp</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Lớp</span>
           <select name="grade" value={grade} onChange={(e) => setGrade(e.target.value)} className={field}>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
               <option key={g} value={g}>
@@ -53,8 +53,8 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Năm sinh</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Năm sinh</span>
           <input
             name="birthYear"
             inputMode="numeric"
@@ -68,8 +68,8 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
         </label>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Mục tiêu</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="field-label">Mục tiêu</span>
         <select name="goal" value={goal} onChange={(e) => setGoal(e.target.value)} className={field}>
           {GOALS.map(([v, l]) => (
             <option key={v} value={v}>
@@ -79,23 +79,33 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
         </select>
       </label>
 
-      <fieldset className="flex flex-col gap-1 text-sm">
-        <legend className="mb-1 font-medium">Gia sư xưng hô với bạn</legend>
-        <label className="flex items-center gap-2">
-          <input type="radio" name="addressForm" value="minh-ban" checked={addressForm === "minh-ban"} onChange={() => setAddressForm("minh-ban")} />
-          “mình – bạn”
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" name="addressForm" value="thay-em" checked={addressForm === "thay-em"} onChange={() => setAddressForm("thay-em")} />
-          “thầy/cô – em”
-        </label>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="field-label mb-1.5">Gia sư xưng hô với bạn</legend>
+        <div className="grid grid-cols-2 border-2 border-ink bg-paper">
+          {(
+            [
+              ["minh-ban", "“mình – bạn”"],
+              ["thay-em", "“thầy/cô – em”"],
+            ] as const
+          ).map(([v, label], i) => (
+            <label
+              key={v}
+              className={`flex h-12 cursor-pointer items-center justify-center text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-signal ${
+                i > 0 ? "border-l-2 border-ink" : ""
+              } ${addressForm === v ? "bg-ink text-paper" : "hover:bg-wash"}`}
+            >
+              <input type="radio" name="addressForm" value={v} checked={addressForm === v} onChange={() => setAddressForm(v)} className="sr-only" />
+              {label}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       {minor ? (
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Email của bố hoặc mẹ</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Email của bố hoặc mẹ</span>
           <input name="parentEmail" type="email" required value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} className={field} />
-          <span className="text-xs text-muted">
+          <span className="text-xs text-ink-soft">
             Bạn dưới 16 tuổi nên cần bố mẹ đồng ý. Mình sẽ gửi email xin phép; trong lúc chờ bạn vẫn học được.
           </span>
         </label>
@@ -104,7 +114,7 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
       )}
 
       {state.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="alert">
           {state.error}
         </p>
       )}
@@ -112,7 +122,7 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
       <button
         type="submit"
         disabled={pending}
-        className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-50 dark:text-black"
+        className="btn btn-primary mt-2 w-full"
       >
         {pending ? "Đang lưu…" : "Lưu và bắt đầu học"}
       </button>

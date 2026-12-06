@@ -6,9 +6,12 @@ import { ProfileForm } from "./profile-form";
 
 export default function OnboardingPage() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-10">
-      <h1 className="text-xl font-semibold">Hồ sơ học tập</h1>
-      <p className="mb-6 text-sm text-muted">Gia sư dùng lớp và mục tiêu của bạn để giải thích cho vừa sức.</p>
+    <main className="page-narrow flex flex-1 flex-col py-12">
+      <p className="display mb-6 text-[1.375rem]">
+        Gia sư <span className="text-signal">Toán</span>
+      </p>
+      <h1 className="display text-[2.25rem]">Hồ sơ học tập</h1>
+      <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Gia sư dùng lớp và mục tiêu của bạn để giải thích cho vừa sức.</p>
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <Form />
       </Suspense>

@@ -1,0 +1,388 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T16:00:00+07:00",
+  "title": "Design System: Gia sư AI – Toán",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Giấy",
+        "dark": "#0a1424"
+      },
+      "grid": {
+        "role": "neutral",
+        "displayName": "Lưới",
+        "dark": "#142238"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Mực xanh than",
+        "dark": "#e7eefb",
+        "tonalRamp": [
+          "#040c17",
+          "#071426",
+          "#0b1f3a",
+          "#48576b",
+          "#798493",
+          "#aab1ba",
+          "#d3d7dc",
+          "#eeeff1"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Mực phụ",
+        "dark": "#a9b8d1"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Nét phụ",
+        "dark": "#2c4163",
+        "tonalRamp": [
+          "#4a515c",
+          "#788496",
+          "#b9cbe6",
+          "#cad8ec",
+          "#d8e2f1",
+          "#e6edf6",
+          "#f2f6fa",
+          "#fafbfd"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Mảng nhạt",
+        "dark": "#101d33"
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Cam tín hiệu",
+        "dark": "#ff7a45",
+        "tonalRamp": [
+          "#66240c",
+          "#a63a14",
+          "#ff5a1f",
+          "#ff8357",
+          "#ffa484",
+          "#ffc5b1",
+          "#ffe1d7",
+          "#fff3ef"
+        ]
+      },
+      "signal-hover": {
+        "role": "primary",
+        "displayName": "Cam rê chuột",
+        "note": "Chỉ hover nút chính ở chế độ sáng; chế độ tối dùng cùng giá trị."
+      },
+      "signal-wash": {
+        "role": "primary",
+        "displayName": "Cam nhạt",
+        "dark": "#2b1a14"
+      },
+      "on-signal": {
+        "role": "primary",
+        "displayName": "Mực trên cam (cố định)",
+        "dark": "#0b1f3a",
+        "note": "Chữ trên nền cam; giữ nguyên ở chế độ tối. Trong code hiện là hex viết thẳng, chưa có biến."
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Đúng",
+        "dark": "#4cc98a",
+        "tonalRamp": [
+          "#06311e",
+          "#0a5031",
+          "#0f7b4b",
+          "#4b9c78",
+          "#7bb69c",
+          "#abd1c0",
+          "#d4e7df",
+          "#eef6f2"
+        ]
+      },
+      "ok-wash": {
+        "role": "status",
+        "displayName": "Nền đúng",
+        "dark": "#0f2a1f"
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Gần đúng / chờ",
+        "dark": "#f0b545",
+        "tonalRamp": [
+          "#3e2400",
+          "#643b00",
+          "#9a5b00",
+          "#b38440",
+          "#c7a573",
+          "#dcc6a6",
+          "#ede1d1",
+          "#f8f4ed"
+        ]
+      },
+      "warn-wash": {
+        "role": "status",
+        "displayName": "Nền chờ",
+        "dark": "#2b2210"
+      },
+      "bad": {
+        "role": "status",
+        "displayName": "Sai / lỗi",
+        "dark": "#ff7b6e",
+        "tonalRamp": [
+          "#4e110b",
+          "#7f1c12",
+          "#c42b1c",
+          "#d36055",
+          "#df8a82",
+          "#eab5b0",
+          "#f4d9d6",
+          "#fbf0ef"
+        ]
+      },
+      "bad-wash": {
+        "role": "status",
+        "displayName": "Nền lỗi",
+        "dark": "#2e1514"
+      }
+    },
+    "typographyMeta": {
+      "display-hero": {
+        "displayName": "display-hero",
+        "purpose": "Câu hỏi lớn trang chủ; 3rem, 4.5rem từ 640px."
+      },
+      "display-page": {
+        "displayName": "display-page",
+        "purpose": "Tiêu đề trang; 2.25rem, 3rem từ 640px."
+      },
+      "headline": {
+        "displayName": "headline",
+        "purpose": "Tiêu đề mục (Bài gần đây)."
+      },
+      "title": {
+        "displayName": "title",
+        "purpose": "Tiêu đề trong thanh đầu khối 48px."
+      },
+      "body-problem": {
+        "displayName": "body-problem",
+        "purpose": "Đề bài."
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "Markdown của gia sư, tối đa 68ch."
+      },
+      "lede": {
+        "displayName": "lede",
+        "purpose": "Câu giới thiệu dưới tiêu đề, màu mực phụ."
+      },
+      "ui": {
+        "displayName": "ui",
+        "purpose": "Tab, ô thang gợi ý, hàng danh sách."
+      },
+      "button": {
+        "displayName": "button",
+        "purpose": "Nhãn nút."
+      },
+      "label": {
+        "displayName": "label",
+        "purpose": "Nhãn trường nhập."
+      },
+      "tag": {
+        "displayName": "tag",
+        "purpose": "Thẻ trạng thái."
+      }
+    },
+    "shadows": [
+      {
+        "name": "field-focus",
+        "value": "inset 0 0 0 1px var(--signal)",
+        "purpose": "Làm dày viền cam của trường nhập khi focus; không phải bóng nổi. Hệ không có bóng nào khác."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "120ms ease-out",
+        "purpose": "Đổi màu nền/chữ/viền của nút và trường nhập."
+      },
+      {
+        "name": "cell-build",
+        "value": "420ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Ô thang gợi ý lấp đầy theo đường chéo (clip-path); tắt khi prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "400px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ],
+    "grid": {
+      "cell": "24px",
+      "column": "min(672px, round(down, 100% - 32px, 24px))",
+      "columnNarrow": "min(432px, round(down, 100% - 32px, 24px))",
+      "note": "Lưới nền neo vào mép trái cột; mép ngang khớp lưới. Căn dọc là cố gắng tốt nhất vì viền 2px."
+    }
+  },
+  "components": [
+    {
+      "name": "Nút chính",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Hành động chính duy nhất của màn: nền cam, chữ mực cố định, nét chéo 'đi tiếp'.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Bắt đầu giải</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.75rem;min-height:3rem;padding:0 1.125rem;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-weight:700;font-size:.9375rem;line-height:1.2;border-radius:0;cursor:pointer;transition:background-color 120ms ease-out,color 120ms ease-out}.ds-btn:focus-visible{outline:2px solid var(--signal);outline-offset:2px}.ds-btn-primary{background:var(--signal);color:#0b1f3a}.ds-btn-primary::after{content:'';width:1rem;height:1rem;flex:none;background:linear-gradient(to bottom right,transparent calc(50% - 1.25px),currentColor calc(50% - 1.25px),currentColor calc(50% + 1.25px),transparent calc(50% + 1.25px))}.ds-btn-primary:hover{background:#ff7440}.ds-btn-primary:disabled{background:var(--signal-wash);border-color:var(--signal);color:var(--ink-soft)}"
+    },
+    {
+      "name": "Nút mặc định",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Hành động phụ: nền giấy, viền mực.",
+      "html": "<button class=\"ds-btn2\">Gửi lại email</button>",
+      "css": ".ds-btn2{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:0 1.125rem;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-weight:700;font-size:.9375rem;border-radius:0;cursor:pointer;transition:background-color 120ms ease-out}.ds-btn2:hover{background:var(--wash)}.ds-btn2:focus-visible{outline:2px solid var(--signal);outline-offset:2px}.ds-btn2:disabled{color:var(--ink-soft);border-color:var(--rule);cursor:not-allowed}"
+    },
+    {
+      "name": "Nút mực",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Hành động đứng cạnh nút cam (Chụp đề) hoặc xác nhận.",
+      "html": "<button class=\"ds-btn-ink\">Chụp đề</button>",
+      "css": ".ds-btn-ink{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:0 1.125rem;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;font-size:.9375rem;border-radius:0;cursor:pointer}.ds-btn-ink:hover{opacity:.9}.ds-btn-ink:focus-visible{outline:2px solid var(--signal);outline-offset:2px}"
+    },
+    {
+      "name": "Trường nhập",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Ô nhập vuông viền mực; focus chuyển viền cam dày thêm.",
+      "html": "<label class=\"ds-fl\"><span>Email</span><input class=\"ds-field\" placeholder=\"ban@vidu.com\"></label>",
+      "css": ".ds-fl{display:flex;flex-direction:column;gap:.375rem}.ds-fl span{font-size:.8125rem;font-weight:600;color:var(--ink)}.ds-field{width:100%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:.625rem .75rem;border-radius:0;outline:none;caret-color:var(--signal);transition:border-color 120ms ease-out,box-shadow 120ms ease-out}.ds-field::placeholder{color:var(--ink-soft)}.ds-field:focus{border-color:var(--signal);box-shadow:inset 0 0 0 1px var(--signal)}"
+    },
+    {
+      "name": "Thẻ trạng thái",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Thẻ vuông nhỏ; biến thể cam cho Tự giải.",
+      "html": "<span class=\"ds-tag\">Gợi ý 1</span> <span class=\"ds-tag ds-tag-solved\">Tự giải</span> <span class=\"ds-tag ds-tag-soft\">Phân số</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;padding:.125rem .5rem;border:1.5px solid var(--ink);font-size:.75rem;font-weight:700;line-height:1.4;color:var(--ink);background:var(--paper)}.ds-tag-solved{background:var(--signal);border-color:var(--signal);color:#0b1f3a}.ds-tag-soft{border-color:var(--rule)}"
+    },
+    {
+      "name": "Tab điều hướng",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Ba tab bằng nhau chia viền; tab mở đảo nền mực, vạch cam đáy.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-tab ds-on\" href=\"#\">Giải bài</a><a class=\"ds-tab\" href=\"#\">Trắc nghiệm</a><a class=\"ds-tab\" href=\"#\">Hỏi đáp</a></nav>",
+      "css": ".ds-nav{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink);background:var(--paper)}.ds-tab{position:relative;display:flex;height:3rem;align-items:center;justify-content:center;font-size:.875rem;font-weight:600;color:var(--ink);text-decoration:none}.ds-tab+.ds-tab{border-left:2px solid var(--ink)}.ds-tab:hover{background:var(--wash)}.ds-tab:focus-visible{outline:2px solid var(--signal);outline-offset:2px}.ds-on,.ds-on:hover{background:var(--ink);color:var(--paper)}.ds-on::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--signal)}"
+    },
+    {
+      "name": "Khối (panel)",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Khối giấy viền mực che lưới, đầu khối 48px.",
+      "html": "<section class=\"ds-panel\"><h3 class=\"ds-ph\">Đề bài</h3><p class=\"ds-pb\">Tính 1/2 + 3/4</p></section>",
+      "css": ".ds-panel{border:2px solid var(--ink);background:var(--paper);color:var(--ink)}.ds-ph{display:flex;height:3rem;align-items:center;margin:0;padding:0 .75rem;border-bottom:2px solid var(--ink);font-family:var(--font-display);font-weight:700;font-size:1.125rem;line-height:1}.ds-pb{margin:0;padding:.75rem;font-size:1.0625rem}"
+    },
+    {
+      "name": "Thang gợi ý",
+      "kind": "custom",
+      "refersTo": "ladder-cell-open",
+      "description": "Chữ ký: hàng ô gợi ý; ô đã mở lấp đầy chéo, ô kế tiếp viền trong cam.",
+      "html": "<div class=\"ds-ladder\"><div class=\"ds-lc ds-lc-open\"><span class=\"ds-fill\"></span><b>Gợi ý 1</b></div><button class=\"ds-lc ds-lc-next\">Gợi ý 2</button><div class=\"ds-lc ds-lc-wait\">Gợi ý 3</div><button class=\"ds-lc ds-lc-sol\">Lời giải</button></div>",
+      "css": ".ds-ladder{display:grid;grid-template-columns:1fr 1fr 1fr 1.35fr;border:2px solid var(--ink);background:var(--paper)}.ds-lc{position:relative;display:flex;height:3rem;align-items:center;justify-content:center;overflow:hidden;font-size:.875rem;font-weight:600;color:var(--ink);background:var(--paper);border:0;font-family:inherit}.ds-lc+.ds-lc{border-left:2px solid var(--ink)}.ds-lc-open b{position:relative;color:var(--paper);font-weight:600}.ds-fill{position:absolute;inset:0;background:var(--ink);animation:ds-build 420ms cubic-bezier(.16,1,.3,1) both}@keyframes ds-build{from{clip-path:polygon(0 100%,0 100%,0 100%)}to{clip-path:polygon(0 100%,0 -100%,200% 100%)}}.ds-lc-next{background:var(--signal-wash);outline:2px solid var(--signal);outline-offset:-4px;cursor:pointer}.ds-lc-next:hover{background:var(--signal)}.ds-lc-wait{color:var(--ink-soft)}.ds-lc-sol{cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-decoration-thickness:2px;text-underline-offset:4px}.ds-lc-sol:hover{background:var(--wash)}@media (prefers-reduced-motion:reduce){.ds-fill{animation:none}}"
+    },
+    {
+      "name": "Khối tin nhắn",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Ô vuông 48px mang nghĩa bên trái, nội dung bên phải.",
+      "html": "<div class=\"ds-block\"><div class=\"ds-cell\">2</div><div class=\"ds-body\"><p class=\"ds-lbl\">Gợi ý 2</p><p>Quy đồng mẫu số hai phân số trước.</p></div></div>",
+      "css": ".ds-block{display:grid;grid-template-columns:3rem 1fr;border:2px solid var(--ink);background:var(--paper);color:var(--ink)}.ds-cell{display:flex;width:3rem;height:3rem;align-items:center;justify-content:center;border-bottom:2px solid var(--ink);background:var(--signal);color:#0b1f3a;font-family:var(--font-display);font-weight:700;font-size:1.5rem}.ds-body{min-width:0;border-left:2px solid var(--ink);padding:.75rem}.ds-body p{margin:0;line-height:1.7}.ds-lbl{font-size:.75rem;font-weight:700;margin-bottom:.25rem!important}"
+    },
+    {
+      "name": "Thông báo lỗi",
+      "kind": "custom",
+      "refersTo": "alert",
+      "description": "Lỗi: viền đỏ, nền đỏ nhạt, chữ mực.",
+      "html": "<p class=\"ds-alert\" role=\"alert\">Không bắt đầu được, bạn thử lại nhé.</p>",
+      "css": ".ds-alert{margin:0;border:2px solid var(--bad);background:var(--bad-wash);color:var(--ink);padding:.5rem .75rem;font-size:.875rem}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Tờ giấy kẻ ô",
+    "overview": "Toán được làm trên giấy kẻ ô, nên app dựng thẳng trên lưới ô đó. Nền trắng phủ một lưới 24px xanh rất nhạt, hiện rõ trên mọi màn; mọi khối là hình chữ nhật viền mực 2px, góc vuông, nền giấy che lưới bên dưới. Hàng điều khiển cao đúng hai ô (48px). Không bóng, không bo, không gradient trang trí: chiều sâu chỉ đến từ việc khối giấy đặc che lưới.\n\nBảng màu gần như đơn sắc: mực xanh than trên giấy trắng, cộng đúng một màu cam được dành cho hành động chính, ô gợi ý đang chờ mở và dấu \"tự giải xong\". Ba màu trạng thái (xanh lá, nâu hổ phách, đỏ) chỉ xuất hiện khi gia sư đánh giá một bước giải, trong lỗi, hoặc ở kết quả trắc nghiệm. Tiêu đề dùng Chakra Petch đậm, vuông vức như chữ kỹ thuật; thân chữ Be Vietnam Pro, chữ số đều cột trên toàn app.\n\nMật độ vừa phải cho điện thoại 360px: một cột duy nhất, hàng 48px, đệm trong 12px. Có chế độ tối đầy đủ, giữ nguyên cấu trúc, chỉ đảo giấy và mực.",
+    "keyCharacteristics": [
+      "Lưới ô 24px luôn hiện; mép trái/phải của cột nội dung rơi đúng trên nét lưới.",
+      "Mọi khối: viền mực 2px, góc 0, nền giấy, không bóng.",
+      "Một màu cam duy nhất cho \"đi tiếp\"; chữ trên cam luôn là mực xanh than cố định.",
+      "Nét chéo cam là ký hiệu \"đi tiếp / xong\" (trong nút chính, trên thang gợi ý khi tự giải).",
+      "Chuyển động duy nhất có chủ đích: ô thang gợi ý lấp đầy theo đường chéo."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "Cam chỉ dành cho \"bước tiếp theo\" và \"đã xong\": nút chính, ô gợi ý kế tiếp, tab đang mở, dấu tự giải. Mỗi màn chỉ có một nút cam đặc.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fixed Ink Rule",
+        "body": "Chữ trên nền cam luôn là on-signal (#0b1f3a), không dùng biến ink, kể cả ở chế độ tối.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cam-Là-Chữ-Lớn Rule",
+        "body": "Cam trên giấy trắng chỉ đạt khoảng 3.1:1, nên cam làm màu chữ chỉ dùng ở cỡ tiêu đề (từ 22px đậm trở lên); chữ thường đặt trên cam, không đặt cam lên chữ thường.",
+        "section": "colors"
+      },
+      {
+        "name": "The Display Is Chakra Rule",
+        "body": "Mọi tiêu đề, logo chữ, số thứ tự câu và số gợi ý dùng lớp display (Chakra Petch 700, line-height 1, text-wrap balance). Không dùng Chakra cho đoạn văn.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Không chữ in hoa toàn bộ, không giãn chữ; nhãn viết thường như câu.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two-Cell Row Rule",
+        "body": "Hàng tương tác cao 48px (hai ô); nút nhỏ 36px chỉ dùng trong dải xác nhận hoặc thanh phụ.",
+        "section": "layout"
+      },
+      {
+        "name": "The Paper Covers Grid Rule",
+        "body": "Một khối \"có mặt\" là khối có nền giấy và viền mực; nó không nổi lên, nó che lưới.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Zero Radius Rule",
+        "body": "Không có border-radius ở bất kỳ phần tử nào của giao diện.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Diagonal Means Go Rule",
+        "body": "Nét chéo cam chỉ mang một nghĩa: đi tiếp (trên nút chính) hoặc đã tự giải xong (vạch qua thang). Không dùng làm trang trí.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** dựng mọi khối mới bằng viền mực 2px, góc 0, nền giấy, và cho hàng tương tác cao 48px.",
+      "**Do** giữ cột nội dung ở 672px hoặc 432px với độ rộng làm tròn xuống bội số 24px để mép cột khớp lưới.",
+      "**Do** dành cam cho đúng một hành động chính mỗi màn, và đặt chữ on-signal (#0b1f3a) trên nền cam.",
+      "**Do** ghép nút liền nhau chung viền như các ô trên cùng một hàng.",
+      "**Do** dùng ô vuông trái (48px) để mang nghĩa của một khối: số gợi ý, phán định, số câu.",
+      "**Do** dùng màu trạng thái chỉ khi đang báo đúng/sai/chờ/lỗi.",
+      "**Do** tắt chuyển động ladder-fill khi prefers-reduced-motion."
+    ],
+    "donts": [
+      "**Don't** dùng border-radius, box-shadow đổ bóng, hay gradient trang trí.",
+      "**Don't** đặt chữ thường màu cam lên nền giấy; cam làm chữ chỉ ở cỡ tiêu đề.",
+      "**Don't** dùng màu mực biến đổi (ink) làm chữ trên nền cam; ở chế độ tối nó thành màu sáng.",
+      "**Don't** thêm nhãn nhỏ in hoa phía trên tiêu đề (kicker/eyebrow); tiêu đề display đứng một mình.",
+      "**Don't** dùng nét chéo cam vì mục đích trang trí; nó chỉ nghĩa là \"đi tiếp\" hoặc \"đã tự giải\".",
+      "**Don't** thêm chuyển động khác ngoài lấp ô thang gợi ý và chuyển màu 120ms khi rê chuột/focus."
+    ]
+  }
+}

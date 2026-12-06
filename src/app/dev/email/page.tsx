@@ -5,8 +5,8 @@ import { db } from "@/lib/db";
 /** Chỉ môi trường dev: xem email hệ thống "đã gửi" (chưa có dịch vụ email thật). */
 export default function DevEmailPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <h1 className="mb-4 text-xl font-semibold">Email đã gửi (dev)</h1>
+    <main className="page py-6">
+      <h1 className="display mb-6 text-[2.25rem]">Email đã gửi (dev)</h1>
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <Emails />
       </Suspense>
@@ -21,7 +21,7 @@ async function Emails() {
   const linkify = (text: string) =>
     text.split(/(https?:\/\/\S+)/g).map((part, i) =>
       /^https?:\/\//.test(part) ? (
-        <a key={i} href={part} className="text-accent underline">
+        <a key={i} href={part} className="link break-all">
           {part}
         </a>
       ) : (
@@ -31,7 +31,7 @@ async function Emails() {
   return (
     <ol className="flex flex-col gap-4">
       {emails.map((e) => (
-        <li key={e.id} className="rounded-xl border border-line p-4 text-sm">
+        <li key={e.id} className="panel p-4 text-sm">
           <p className="font-semibold">{e.subject}</p>
           <p className="mb-2 text-xs text-muted">
             Tới {e.to} · {e.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}

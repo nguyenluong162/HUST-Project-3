@@ -1,55 +1,315 @@
 @import "tailwindcss";
 
+/*
+ * Lưới giấy kẻ ô: nền trắng phủ ô 24px, mực xanh than, một màu cam cho hành động chính.
+ * Góc vuông, viền mực 2px, không bóng.
+ */
 :root {
-  --background: #fbfaf7;
-  --foreground: #1c1b19;
-  --muted: #6b6760;
-  --line: #e6e2da;
-  --accent: #1f6f5c;
-  --accent-soft: #e3f0ec;
+  --cell: 24px;
+  --paper: #ffffff;
+  --grid: #e3ebf7;
+  --ink: #0b1f3a;
+  --ink-soft: #3d4f6b; /* chữ phụ: 8.3:1 trên nền trắng */
+  --rule: #b9cbe6; /* nét phụ, viền mảnh */
+  --wash: #f1f5fc; /* mảng nền khối phụ */
+  --signal: #ff5a1f; /* cam: hành động chính, ô đang mở; chữ trên cam dùng --ink */
+  --signal-wash: #fff0e8;
+  --ok: #0f7b4b;
+  --ok-wash: #e6f5ec;
+  --warn: #9a5b00;
+  --warn-wash: #fff4dc;
+  --bad: #c42b1c;
+  --bad-wash: #fdecea;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #141413;
-    --foreground: #ecebe7;
-    --muted: #a19d95;
-    --line: #2e2d2a;
-    --accent: #5fb89f;
-    --accent-soft: #1d2d28;
+    --paper: #0a1424;
+    --grid: #142238;
+    --ink: #e7eefb;
+    --ink-soft: #a9b8d1;
+    --rule: #2c4163;
+    --wash: #101d33;
+    --signal: #ff7a45;
+    --signal-wash: #2b1a14;
+    --ok: #4cc98a;
+    --ok-wash: #0f2a1f;
+    --warn: #f0b545;
+    --warn-wash: #2b2210;
+    --bad: #ff7b6e;
+    --bad-wash: #2e1514;
+    color-scheme: dark;
   }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-wash: var(--wash);
+  --color-signal: var(--signal);
+  --color-signal-wash: var(--signal-wash);
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-bad: var(--bad);
+  --color-bad-wash: var(--bad-wash);
+  /* Tên cũ, để code chưa đổi vẫn đúng màu */
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-muted: var(--ink-soft);
+  --color-line: var(--rule);
+  --color-accent: var(--signal);
+  --color-accent-soft: var(--signal-wash);
   --font-sans: var(--font-sans-vn), system-ui, sans-serif;
+  --font-display: var(--font-display-vn), var(--font-sans-vn), system-ui, sans-serif;
+}
+
+html {
+  background: var(--paper);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  color: var(--ink);
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  /* Lưới neo vào mép trái cột nội dung (--col: bội số 24px) nên hai mép cột rơi đúng trên nét lưới */
+  --col: min(672px, round(down, 100% - 32px, 24px));
+  background-position: calc((100% - var(--col)) / 2) 0;
+}
+
+/* Cột nội dung: độ rộng làm tròn xuống bội số của một ô, căn giữa */
+.page {
+  width: min(672px, calc(100% - 32px));
+  width: min(672px, round(down, 100% - 32px, 24px));
+  margin-inline: auto;
+}
+.page-narrow {
+  width: min(432px, calc(100% - 32px));
+  width: min(432px, round(down, 100% - 32px, 24px));
+  margin-inline: auto;
+}
+
+::selection {
+  background: var(--signal);
+  color: #0b1f3a;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+textarea,
+input {
+  caret-color: var(--signal);
+}
+
+* {
+  scrollbar-color: var(--rule) transparent;
+}
+
+a {
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+@layer components {
+  /* Tiêu đề dựng khối */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  /* Khối viền mực, nền giấy (che lưới) */
+  .panel {
+    border: 2px solid var(--ink);
+    background: var(--paper);
+  }
+
+  /* Nhãn trường nhập */
+  .field-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .field {
+    width: 100%;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0.625rem 0.75rem;
+    border-radius: 0;
+    outline: none;
+    transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+  }
+  .field::placeholder {
+    color: var(--ink-soft);
+  }
+  .field:focus {
+    border-color: var(--signal);
+    box-shadow: inset 0 0 0 1px var(--signal);
+  }
+  select.field {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%);
+    background-position: calc(100% - 1.05rem) 55%, calc(100% - 0.7rem) 55%;
+    background-size: 0.35rem 0.35rem;
+    background-repeat: no-repeat;
+  }
+
+  /* Nút vuông. Nút chính: nền cam, chữ mực, nét chéo "đi tiếp". */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0 1.125rem;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--wash);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    color: var(--ink-soft);
+    border-color: var(--rule);
+    background: var(--paper);
+  }
+  .btn-primary {
+    background: var(--signal);
+    color: #0b1f3a;
+  }
+  .btn-primary::after {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    background: linear-gradient(to bottom right, transparent calc(50% - 1.25px), currentColor calc(50% - 1.25px), currentColor calc(50% + 1.25px), transparent calc(50% + 1.25px));
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #ff7440;
+  }
+  .btn-primary:disabled {
+    background: var(--signal-wash);
+    border-color: var(--signal);
+    color: var(--ink-soft);
+  }
+  .btn-primary:disabled::after {
+    color: var(--signal);
+  }
+  .btn-ink {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn-ink:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--paper);
+    opacity: 0.9;
+  }
+  .btn-sm {
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Liên kết/nút chữ */
+  .link {
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--signal);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .link:hover {
+    text-decoration-thickness: 3px;
+  }
+
+  /* Thẻ trạng thái vuông */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.5rem;
+    border: 1.5px solid var(--ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .alert {
+    border: 2px solid var(--bad);
+    background: var(--bad-wash);
+    color: var(--ink);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Nét chéo cam: dấu "xong / đi tiếp" */
+.diag {
+  display: block;
+  background: linear-gradient(to bottom right, transparent calc(50% - 1.5px), currentColor calc(50% - 1.5px), currentColor calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+
+/* Thang gợi ý: mỗi ô dựng đầy theo đường chéo khi mở */
+.ladder-fill {
+  animation: cell-build 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes cell-build {
+  from {
+    clip-path: polygon(0 100%, 0 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 100%, 0 -100%, 200% 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ladder-fill {
+    animation: none;
+  }
 }
 
 /* Nội dung Markdown từ model */
-.prose-tutor { line-height: 1.7; overflow-wrap: anywhere; }
+.prose-tutor { line-height: 1.7; overflow-wrap: anywhere; max-width: 68ch; }
 .prose-tutor > * + * { margin-top: 0.75em; }
-.prose-tutor h1, .prose-tutor h2, .prose-tutor h3 { font-weight: 600; margin-top: 1.1em; }
+.prose-tutor h1, .prose-tutor h2, .prose-tutor h3 { font-weight: 700; margin-top: 1.1em; }
 .prose-tutor h1 { font-size: 1.25em; }
 .prose-tutor h2 { font-size: 1.15em; }
 .prose-tutor h3 { font-size: 1.05em; }
-.prose-tutor ul { list-style: disc; padding-left: 1.4em; }
+.prose-tutor strong { font-weight: 700; }
+.prose-tutor ul { list-style: square; padding-left: 1.4em; }
 .prose-tutor ol { list-style: decimal; padding-left: 1.4em; }
-.prose-tutor hr { border-color: var(--line); }
+.prose-tutor li::marker { color: var(--signal); }
+.prose-tutor hr { border-color: var(--rule); }
 .prose-tutor table { border-collapse: collapse; }
-.prose-tutor th, .prose-tutor td { border: 1px solid var(--line); padding: 0.3em 0.6em; }
+.prose-tutor th, .prose-tutor td { border: 1.5px solid var(--rule); padding: 0.3em 0.6em; }
 .prose-tutor .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; }
 /* Công thức trong dòng lớn hơn chữ một chút. Phân số có lề trên/dưới riêng: chỉ dòng chứa phân số giãn ra,
    không giãn cả đoạn (inline-table nên lề dọc tính vào chiều cao dòng) */
 .prose-tutor .katex { font-size: 1.08em; }
 .prose-tutor .katex .mfrac > .vlist-t { margin-block: 0.3em; }
+.prose-tutor code { font-size: 0.9em; background: var(--wash); padding: 0.1em 0.3em; }

@@ -7,7 +7,7 @@ import { QuizRunner } from "./quiz-runner";
 
 export default function QuizTakePage({ params, searchParams }: PageProps<"/trac-nghiem/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-6">
+    <main className="page flex flex-1 flex-col py-6">
       <Suspense fallback={<p className="text-sm text-muted">Đang mở đề…</p>}>
         <Loader params={params} searchParams={searchParams} />
       </Suspense>

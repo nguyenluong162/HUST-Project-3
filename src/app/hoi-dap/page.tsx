@@ -6,7 +6,7 @@ import { requirePageUser } from "@/lib/session";
 
 export default function AskPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-6">
+    <main className="page flex flex-1 flex-col py-6">
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <Ask />
       </Suspense>
@@ -19,7 +19,8 @@ async function Ask() {
   return (
     <>
       <AppHeader user={user} active="ask" />
-      <p className="mb-4 text-sm text-muted">Hỏi bất kỳ kiến thức Toán nào bạn chưa hiểu.</p>
+      <h1 className="display text-[2.25rem] sm:text-5xl">Hỏi đáp</h1>
+      <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Hỏi bất kỳ kiến thức Toán nào bạn chưa hiểu.</p>
       <TutorChat defaultGrade={user.profile!.grade} imageAllowed={!consentPending(user.profile)} />
     </>
   );

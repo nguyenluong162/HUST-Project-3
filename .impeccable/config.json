@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/assigned.html"
+        ],
+        "createdAt": "2026-12-06T08:27:08.720Z",
+        "reason": "agent triage: decision sketch; .quota continues the top bar's inset and .tt rows pad their own cells"
+      }
+    ]
+  }
+}

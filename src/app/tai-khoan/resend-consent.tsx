@@ -7,11 +7,11 @@ export function ResendConsent() {
   const [state, action, pending] = useActionState<ActionState>(resendConsentAction, {});
   return (
     <form action={action} className="flex flex-wrap items-center gap-3">
-      <button type="submit" disabled={pending} className="rounded-full border border-line px-4 py-1.5 text-sm disabled:opacity-50">
+      <button type="submit" disabled={pending} className="btn btn-sm">
         {pending ? "Đang gửi…" : "Gửi lại email cho bố mẹ"}
       </button>
-      {state.ok && <span className="text-sm text-muted">{state.ok}</span>}
-      {state.error && <span role="alert" className="text-sm text-red-600">{state.error}</span>}
+      {state.ok && <span role="status" className="text-sm font-semibold text-ok">{state.ok}</span>}
+      {state.error && <span role="alert" className="text-sm font-semibold text-bad">{state.error}</span>}
     </form>
   );
 }

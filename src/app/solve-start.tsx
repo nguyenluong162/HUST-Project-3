@@ -54,12 +54,13 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
         start();
       }}
     >
-      <GradeSelect value={grade} onChange={setGrade} />
-
-      <div className="flex flex-col gap-2">
-        <label htmlFor="problem" className="text-sm font-medium">
-          Đề bài
-        </label>
+      <div className="panel">
+        <div className="flex h-12 items-center justify-between border-b-2 border-ink px-3">
+          <label htmlFor="problem" className="display text-lg">
+            Đề bài
+          </label>
+          <GradeSelect value={grade} onChange={setGrade} />
+        </div>
         <textarea
           id="problem"
           value={problem}
@@ -67,31 +68,21 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) start();
           }}
-          rows={6}
+          rows={5}
           placeholder="Ví dụ: Tìm x, biết 3x − 7 = 2x + 5"
-          className="w-full resize-y rounded-xl border border-line bg-background px-3 py-2 outline-none focus:border-accent"
+          className="block min-h-36 w-full resize-y bg-paper px-3 py-3 text-[1.0625rem] leading-relaxed outline-none placeholder:text-ink-soft focus:bg-signal-wash/40"
         />
         {fromImage && (
-          <p className="text-sm text-muted">
+          <p className="border-t-2 border-dashed border-rule px-3 py-2 text-sm text-ink-soft">
             Đề đọc từ ảnh. Kiểm tra và sửa lại nếu có chỗ chưa đúng trước khi bắt đầu.
           </p>
         )}
-      </div>
-
-      {hasMath && problem.trim() && (
-        <section aria-label="Xem trước đề" className="rounded-xl border border-line px-4 py-3">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Xem trước</p>
-          <Markdown>{problem}</Markdown>
-        </section>
-      )}
-
-      {(ocr.error || error) && (
-        <p role="alert" className="text-sm text-red-600">
-          {ocr.error || error}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
+        {hasMath && problem.trim() && (
+          <section aria-label="Xem trước đề" className="border-t-2 border-dashed border-rule bg-wash px-3 py-3">
+            <p className="field-label mb-1 text-ink-soft">Xem trước</p>
+            <Markdown>{problem}</Markdown>
+          </section>
+        )}
         <input
           ref={fileRef}
           type="file"
@@ -104,24 +95,41 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
             e.target.value = "";
           }}
         />
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={!imageAllowed || ocr.reading || starting}
-          title={imageAllowed ? undefined : "Cần bố mẹ đồng ý trước khi gửi ảnh"}
-          className="rounded-full border border-line px-4 py-2 text-sm disabled:opacity-50"
-        >
-          {ocr.reading ? "Đang đọc đề…" : "Chụp đề"}
-        </button>
-        <span className="flex-1" />
-        <button
-          type="submit"
-          disabled={!problem.trim() || starting || ocr.reading}
-          className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-40 dark:text-black"
-        >
-          {starting ? "Đang đọc đề bài…" : "Bắt đầu giải"}
-        </button>
+        <div className="grid grid-cols-2 border-t-2 border-ink">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={!imageAllowed || ocr.reading || starting}
+            title={imageAllowed ? undefined : "Cần bố mẹ đồng ý trước khi gửi ảnh"}
+            className="btn btn-ink gap-2 border-0 px-3"
+          >
+            <CameraIcon />
+            {ocr.reading ? "Đang đọc đề…" : "Chụp đề"}
+          </button>
+          <button
+            type="submit"
+            disabled={!problem.trim() || starting || ocr.reading}
+            className="btn btn-primary gap-2 border-0 border-l-2 border-ink px-3 disabled:border-ink disabled:outline-2 disabled:-outline-offset-4 disabled:outline-signal"
+          >
+            {starting ? "Đang đọc đề bài…" : "Bắt đầu giải"}
+          </button>
+        </div>
       </div>
+
+      {(ocr.error || error) && (
+        <p role="alert" className="alert">
+          {ocr.error || error}
+        </p>
+      )}
     </form>
+  );
+}
+
+function CameraIcon() {
+  return (
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="miter">
+      <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
+      <rect x="8.5" y="9.5" width="7" height="7" />
+    </svg>
   );
 }

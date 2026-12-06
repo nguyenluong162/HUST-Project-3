@@ -9,7 +9,7 @@ export function SignOutButton() {
     <button
       type="button"
       onClick={() => authClient.signOut({ fetchOptions: { onSuccess: () => router.push("/dang-nhap") } })}
-      className="text-muted underline-offset-4 hover:underline"
+      className="btn btn-sm"
     >
       Đăng xuất
     </button>

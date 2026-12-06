@@ -33,12 +33,11 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <GradeSelect value={grade} onChange={setGrade} />
-
-      <ol className="flex flex-1 flex-col gap-3" aria-live="polite">
+      <ol className="flex flex-1 flex-col gap-4" aria-live="polite">
         {messages.length === 0 && (
-          <li className="rounded-lg border border-dashed border-line p-4 text-sm text-muted">
-            Ví dụ: “Vì sao chia cho một phân số lại bằng nhân với phân số đảo ngược?”
+          <li className="border-2 border-dashed border-rule bg-paper p-4 text-sm">
+            <p className="font-semibold">Hỏi thử:</p>
+            <p className="mt-1 text-ink-soft">“Vì sao chia cho một phân số lại bằng nhân với phân số đảo ngược?”</p>
           </li>
         )}
         {messages.map((m) => {
@@ -48,40 +47,36 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
               key={m.id}
               className={
                 m.role === "user"
-                  ? "self-end max-w-[85%] rounded-2xl bg-accent-soft px-4 py-2"
-                  : "max-w-full rounded-2xl border border-line px-4 py-3"
+                  ? "ml-auto w-fit max-w-[85%] border-2 border-ink bg-wash px-4 py-2"
+                  : "panel max-w-full px-4 py-3"
               }
             >
+              <p className="sr-only">{m.role === "user" ? "Bạn:" : "Gia sư:"}</p>
               <Markdown>{text}</Markdown>
             </li>
           );
         })}
-        {status === "submitted" && <li className="text-sm text-muted">Đang suy nghĩ…</li>}
+        {status === "submitted" && (
+          <li role="status" className="flex items-center gap-2 text-sm text-ink-soft">
+            <span aria-hidden className="size-3 border-2 border-signal bg-signal-wash" />
+            Đang suy nghĩ…
+          </li>
+        )}
         {error && (
-          <li role="alert" className="text-sm text-red-600">
-            Có lỗi khi gọi gia sư. Vui lòng thử lại.
+          <li role="alert" className="alert">
+            Có lỗi khi gọi gia sư. Bạn thử lại nhé.
           </li>
         )}
       </ol>
 
-      <form onSubmit={submit} className="sticky bottom-0 flex flex-col gap-2 bg-background pb-2 pt-2">
+      <form onSubmit={submit} className="sticky bottom-0 flex flex-col gap-3 border-t-2 border-ink bg-paper pb-3 pt-3">
         {ocr.error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="alert">
             {ocr.error}
           </p>
         )}
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) submit(e);
-          }}
-          rows={3}
-          placeholder="Nhập câu hỏi hoặc đề bài…"
-          aria-label="Câu hỏi"
-          className="w-full resize-y rounded-xl border border-line bg-background px-3 py-2 outline-none focus:border-accent"
-        />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <GradeSelect value={grade} onChange={setGrade} />
           <input
             ref={fileRef}
             type="file"
@@ -99,26 +94,34 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
             onClick={() => fileRef.current?.click()}
             disabled={!imageAllowed || ocr.reading}
             title={imageAllowed ? undefined : "Cần bố mẹ đồng ý trước khi gửi ảnh"}
-            className="rounded-full border border-line px-4 py-2 text-sm disabled:opacity-50"
+            className="btn btn-sm"
           >
             {ocr.reading ? "Đang đọc ảnh…" : "Gửi ảnh"}
           </button>
-          <span className="flex-1" />
+        </div>
+        <div className="flex items-stretch">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) submit(e);
+            }}
+            rows={2}
+            placeholder="Nhập câu hỏi hoặc đề bài…"
+            aria-label="Câu hỏi"
+            className="field min-h-12 flex-1 resize-y"
+          />
           {busy ? (
-            <button type="button" onClick={stop} className="rounded-full border border-line px-4 py-2 text-sm">
+            <button type="button" onClick={stop} className="btn -ml-0.5 px-4">
               Dừng
             </button>
           ) : (
-            <button
-              type="submit"
-              disabled={!input.trim()}
-              className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-40 dark:text-black"
-            >
+            <button type="submit" disabled={!input.trim()} className="btn btn-primary -ml-0.5 px-4">
               Gửi
             </button>
           )}
         </div>
-        <p className="text-xs text-muted">AI có thể sai, hãy kiểm tra lại.</p>
+        <p className="text-xs text-ink-soft">Enter để gửi, Shift + Enter để xuống dòng · AI có thể sai, hãy kiểm tra lại.</p>
       </form>
     </div>
   );
