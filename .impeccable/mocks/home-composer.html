@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: Trang giải bài, khung đề ở đáy</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#fff;--grid:#e3ebf7;--ink:#0b1f3a;--ink-soft:#3d4f6b;--rule:#b9cbe6;--wash:#f1f5fc;--signal:#ff5a1f;--signal-wash:#fff0e8}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:#fff;padding:48px 24px 96px}
+  .grid{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+  .display{font-family:"Chakra Petch",sans-serif;font-weight:700;line-height:1;letter-spacing:-.01em}
+  h1.t{font-size:2.25rem;margin-bottom:12px}
+  .lede{color:var(--ink-soft);font-size:.9375rem;max-width:72ch;margin-bottom:40px}
+  h2.t{font-size:1.5rem;margin:48px 0 8px}
+  .note{color:var(--ink-soft);font-size:.875rem;max-width:72ch;margin-bottom:16px}
+  .note b{color:var(--ink)}
+  .row{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+  .cap{font-size:.75rem;font-weight:700;margin-bottom:6px}
+
+  .screen{border:2px solid var(--ink);display:flex;overflow:hidden;background:var(--paper)}
+  /* thanh bên rút gọn */
+  .sb{width:200px;flex:none;border-right:2px solid var(--ink);background:var(--paper);font-size:.8125rem;font-weight:600}
+  .sb div{height:40px;display:flex;align-items:center;padding:0 12px;border-bottom:2px solid var(--rule)}
+  .sb .lg{font-family:"Chakra Petch";font-size:1.125rem;border-bottom:2px solid var(--ink)}
+  .sb .lg span{color:var(--signal)}
+  .sb .on{background:var(--ink);color:#fff;box-shadow:inset 4px 0 var(--signal)}
+  .sb .dim{color:var(--ink-soft)}
+
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .col{width:min(576px,calc(100% - 32px));margin:0 auto}
+  .hero{font-size:3.5rem}
+  .hero span{color:var(--signal)}
+  .sub{color:var(--ink-soft);font-size:.9375rem;margin-top:12px}
+  .spacer{flex:1}
+
+  /* khung soạn ở đáy */
+  .dock{padding:0 0 16px}
+  .panel{border:2px solid var(--ink);background:var(--paper)}
+  .ph{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:2px solid var(--ink)}
+  .ph .display{font-size:1.125rem}
+  .sel{display:flex;align-items:center;gap:8px;font-size:.8125rem;font-weight:600}
+  .sel span{border:2px solid var(--ink);height:36px;width:84px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:1rem}
+  .sel span::after{content:"";border:5px solid transparent;border-top:6px solid var(--ink);margin-top:5px}
+  .ta{padding:12px;color:var(--ink-soft);font-size:1.0625rem;line-height:1.6;min-height:84px}
+  .ta.filled{color:var(--ink)}
+  .pv{border-top:2px dashed var(--rule);background:var(--wash);padding:10px 12px;font-size:1rem}
+  .pv small{display:block;font-size:.75rem;font-weight:600;color:var(--ink-soft);margin-bottom:4px}
+  .btns{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--ink)}
+  .btn{height:48px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:.9375rem}
+  .btn.ink{background:var(--ink);color:#fff}
+  .btn.go{background:var(--signal);border-left:2px solid var(--ink)}
+  .btn.go.off{background:var(--signal-wash);color:var(--ink-soft);box-shadow:inset 0 0 0 2px var(--signal)}
+  .diag{width:16px;height:16px;background:linear-gradient(to bottom right,transparent calc(50% - 1.25px),currentColor calc(50% - 1.25px),currentColor calc(50% + 1.25px),transparent calc(50% + 1.25px))}
+  .btn.go.off .diag{color:var(--signal)}
+  svg.i{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:square}
+
+  /* điện thoại */
+  .phone{width:360px;height:720px;border:2px solid var(--ink);display:flex;flex-direction:column;overflow:hidden;background:var(--paper)}
+  .ptop{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:2px solid var(--ink);background:var(--paper)}
+  .burger{width:36px;height:36px;border:2px solid var(--ink);display:grid;place-items:center}
+  .ptop .lg{font-family:"Chakra Petch";font-weight:700;font-size:1.125rem}
+  .ptop .lg span{color:var(--signal)}
+  .ptop .tag{margin-left:auto;border:1.5px solid var(--ink);font-size:.75rem;font-weight:700;padding:2px 8px}
+  .tabs{height:64px;flex:none;display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--ink);background:var(--paper);font-size:.75rem;font-weight:600}
+  .tabs div{display:flex;align-items:center;justify-content:center}
+  .tabs div+div{border-left:2px solid var(--ink)}
+  .tabs .on{background:var(--ink);color:#fff;box-shadow:inset 0 4px var(--signal)}
+  .phone .col{width:calc(100% - 24px)}
+  .phone .hero{font-size:2.5rem}
+  .kbd{height:220px;flex:none;background:#d1d5db;display:grid;place-items:center;color:#6b7280;font-size:.8125rem}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="9" y="10" width="6" height="6"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+
+<h1 class="display t">Preview: trang giải bài, khung đề ở đáy</h1>
+<p class="lede">Bỏ danh sách "Bài gần đây" khỏi trang (đã có ở thanh bên và trang /bai-giai). Khung đề, chọn lớp và hai nút Chụp đề / Bắt đầu giải dính ở đáy màn hình như khung soạn tin, giống khung soạn ở trang giải bài và hỏi đáp. Phương án đã chọn: B.</p>
+
+<!-- ================= Phương án B ================= -->
+<h2 class="display t">B. Mọi thứ dồn xuống đáy, khung đề nổi trên lưới</h2>
+<p class="note">Lời chào nằm ngay trên khung đề, cả cụm neo ở đáy; phía trên là lưới trống. Khung đề là một khối giấy viền mực đặt thẳng trên lưới, không có dải trắng bên dưới; cách đáy màn hình (hoặc tab đáy) 16px. Mắt và ngón cái cùng ở một chỗ, giống mở một ứng dụng nhắn tin. <b>Ưu:</b> gọn, không có khoảng trống giữa lời chào và khung đề; trên điện thoại cả cụm nằm trong tầm ngón cái. <b>Nhược:</b> đầu trang trống.</p>
+<div class="row">
+  <div>
+    <div class="cap">Máy tính</div>
+    <div class="screen" style="width:960px;height:600px">
+      <div class="sb"><div class="lg">Gia sư&nbsp;<span>Toán</span></div><div class="on">Giải bài</div><div>Trắc nghiệm</div><div>Hỏi đáp</div><div class="dim">Bài giải gần đây ▾</div><div class="dim">Trắc nghiệm gần đây ▾</div></div>
+      <div class="main grid">
+        <div class="spacer"></div>
+        <div class="col" style="padding-bottom:24px">
+          <div class="display hero">Xin chào <span>Lương</span>!</div>
+          <p class="sub">Chụp hoặc gõ đề. Mình gợi ý từng bước để bạn tự giải, bí quá mới xem lời giải.</p>
+        </div>
+        <div class="dock"><div class="col">
+          <div class="panel">
+            <div class="ph"><span class="display">Đề bài</span><span class="sel">Lớp <span>6</span></span></div>
+            <div class="ta">Ví dụ: Tìm x, biết 3x − 7 = 2x + 5</div>
+            <div class="btns"><div class="btn ink"><svg class="i"><use href="#cam"/></svg>Chụp đề</div><div class="btn go off">Bắt đầu giải <i class="diag"></i></div></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Điện thoại</div>
+    <div class="phone">
+      <div class="ptop"><span class="burger"><svg class="i"><use href="#menu"/></svg></span><span class="lg">Gia sư <span>Toán</span></span><span class="tag">5/5 lượt</span></div>
+      <div class="main grid">
+        <div class="spacer"></div>
+        <div class="col" style="padding-bottom:20px">
+          <div class="display hero">Xin chào <span>Lương</span>!</div>
+          <p class="sub">Chụp hoặc gõ đề. Mình gợi ý từng bước để bạn tự giải.</p>
+        </div>
+        <div class="dock"><div class="col">
+          <div class="panel">
+            <div class="ph"><span class="display">Đề bài</span><span class="sel">Lớp <span>6</span></span></div>
+            <div class="ta">Ví dụ: Tìm x, biết 3x − 7 = 2x + 5</div>
+            <div class="btns"><div class="btn ink"><svg class="i"><use href="#cam"/></svg>Chụp đề</div><div class="btn go off">Giải <i class="diag"></i></div></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="tabs"><div class="on">Giải bài</div><div>Trắc nghiệm</div><div>Hỏi đáp</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Trạng thái ================= -->
+<h2 class="display t">Khi đang gõ đề </h2>
+<p class="note">Ô đề tự cao lên theo nội dung, tối đa khoảng nửa màn hình rồi cuộn bên trong. Khi đề có công thức, phần "Xem trước" hiện giữa ô đề và hàng nút, khung đề lớn dần lên phía trên. Trên điện thoại, khi bàn phím mở, tab dưới đáy ẩn đi để khung đề nằm sát bàn phím.</p>
+<div class="row">
+  <div>
+    <div class="cap">Đã nhập đề có phân số</div>
+    <div class="phone" style="height:640px">
+      <div class="ptop"><span class="burger"><svg class="i"><use href="#menu"/></svg></span><span class="lg">Gia sư <span>Toán</span></span><span class="tag">5/5 lượt</span></div>
+      <div class="main grid">
+        <div class="spacer"></div>
+        <div class="col" style="padding-bottom:20px"><div class="display hero">Xin chào <span>Lương</span>!</div></div>
+        <div class="dock"><div class="col">
+          <div class="panel">
+            <div class="ph"><span class="display">Đề bài</span><span class="sel">Lớp <span>6</span></span></div>
+            <div class="ta filled">Tìm x biết $\frac{3}{4} \cdot x = \frac{9}{8}$</div>
+            <div class="pv"><small>Xem trước</small>Tìm x biết <span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.85em;line-height:1.1"><span>3</span><span style="border-top:1.5px solid;padding:0 2px">4</span></span> · x = <span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.85em;line-height:1.1"><span>9</span><span style="border-top:1.5px solid;padding:0 2px">8</span></span></div>
+            <div class="btns"><div class="btn ink"><svg class="i"><use href="#cam"/></svg>Chụp đề</div><div class="btn go">Giải <i class="diag"></i></div></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="tabs"><div class="on">Giải bài</div><div>Trắc nghiệm</div><div>Hỏi đáp</div></div>
+    </div>
+  </div>
+  <div>
+    <div class="cap">Bàn phím đang mở</div>
+    <div class="phone" style="height:640px">
+      <div class="ptop"><span class="burger"><svg class="i"><use href="#menu"/></svg></span><span class="lg">Gia sư <span>Toán</span></span><span class="tag">5/5 lượt</span></div>
+      <div class="main grid">
+        <div class="spacer"></div>
+        <div class="dock"><div class="col">
+          <div class="panel">
+            <div class="ph"><span class="display">Đề bài</span><span class="sel">Lớp <span>6</span></span></div>
+            <div class="ta filled">Một xe máy đi từ A đến B hết 2 giờ…</div>
+            <div class="btns"><div class="btn ink"><svg class="i"><use href="#cam"/></svg>Chụp đề</div><div class="btn go">Giải <i class="diag"></i></div></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="kbd">bàn phím</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

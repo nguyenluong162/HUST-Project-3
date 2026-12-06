@@ -46,6 +46,7 @@ export function ShellFrame({
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const keyboard = useKeyboardOpen();
 
   useEffect(() => {
     if (!open) return;
@@ -80,7 +81,7 @@ export function ShellFrame({
   );
 
   return (
-    <div className="flex flex-1 max-sm:[--dock:4rem]">
+    <div className={`flex flex-1 ${keyboard ? "" : "max-sm:[--dock:4rem]"}`}>
       {/* Thanh hẹp: máy tính bảng */}
       <nav
         aria-label="Chính"
@@ -161,7 +162,7 @@ export function ShellFrame({
       </aside>
 
       {/* Nội dung */}
-      <div className="app-main flex min-w-0 flex-1 flex-col max-sm:pb-16">
+      <div className={`app-main flex min-w-0 flex-1 flex-col ${keyboard ? "" : "max-sm:pb-16"}`}>
         <header className="sticky top-0 z-30 flex h-12 flex-none items-center gap-3 border-b-2 border-ink bg-paper px-3 sm:hidden">
           {menuButton("size-9")}
           <Logo className="text-[1.25rem]" />
@@ -174,6 +175,7 @@ export function ShellFrame({
       {/* Tab dưới đáy: điện thoại */}
       <nav
         aria-label="Chuyển nhanh"
+        hidden={keyboard}
         className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-3 border-t-2 border-ink bg-paper sm:hidden"
       >
         {NAV.map((n) => {
@@ -196,6 +198,19 @@ export function ShellFrame({
       </nav>
     </div>
   );
+}
+
+/** Bàn phím ảo đang mở (vùng nhìn thấy thấp hơn cửa sổ đáng kể): ẩn tab đáy để khung soạn nằm sát bàn phím. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const check = () => setOpen(vv.scale < 1.05 && window.innerHeight - vv.height > 150);
+    vv.addEventListener("resize", check);
+    return () => vv.removeEventListener("resize", check);
+  }, []);
+  return open;
 }
 
 function RailLink({ href, label, icon, on }: { href: string; label: string; icon: IconName; on: boolean }) {

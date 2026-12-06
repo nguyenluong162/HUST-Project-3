@@ -8,6 +8,7 @@ const PATHS = {
   plus: "M12 4v16M4 12h16",
   menu: "M4 6h16M4 12h16M4 18h16",
   close: "M5 5l14 14M19 5L5 19",
+  chevron: "M6 9l6 6 6-6",
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -7,7 +7,7 @@ import { requirePageUser } from "@/lib/session";
 export default function AskPage() {
   return (
     <AppShell active="ask">
-      <main className="page flex flex-1 flex-col py-6">
+      <main className="page flex flex-1 flex-col pt-6">
         <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
           <Ask />
         </Suspense>

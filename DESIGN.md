@@ -231,9 +231,9 @@ Cả hai nạp qua next/font với subset vietnamese và latin.
 **Character:** Chakra Petch vuông góc, hơi kỹ thuật, hợp với lưới và góc vuông; Be Vietnam Pro rõ dấu tiếng Việt, mềm hơn cho đoạn văn dài. Toàn body bật chữ số đều cột (tabular-nums) để điểm, lượt, phân số thẳng hàng.
 
 ### Hierarchy
-- **Display hero** (700, 3rem trên điện thoại, 4.5rem từ 640px, line-height 1, -0.01em): chỉ cho câu hỏi lớn ở trang chủ ("Bí bài nào?").
+- **Display hero** (700, 3rem trên điện thoại, 4.5rem từ 640px, line-height 1, -0.01em): chỉ cho lời chào ở trang chủ ("Xin chào <tên>!", tên tô cam).
 - **Display page** (700, 2.25rem lên 3rem): tiêu đề trang Trắc nghiệm, Tài khoản; tên đề trắc nghiệm dùng biến thể 2rem lên 2.75rem; điểm số trong khối kết quả dùng 3.5rem.
-- **Headline** (700, 1.5rem): tiêu đề mục như "Bài gần đây", "Đề của bạn".
+- **Headline** (700, 1.5rem): tiêu đề mục như "Đề của bạn".
 - **Title** (700, 1.125rem): tiêu đề nằm trong thanh đầu khối cao 48px ("Đề bài", "Lời giải", "Gói").
 - **Body problem** (400, 1.0625rem, leading-relaxed): đề bài trong ô nhập và khối đề.
 - **Body tutor** (400, 1rem, line-height 1.7, tối đa 68ch): nội dung Markdown gia sư trả về.
@@ -251,11 +251,11 @@ Cả hai nạp qua next/font với subset vietnamese và latin.
 
 Một cột căn giữa: 672px (trang thường) hoặc 432px (đăng nhập, đăng ký, hồ sơ), và trên màn hẹp bằng chiều rộng màn trừ 32px rồi làm tròn xuống bội số 24px. Lưới nền body được neo vào mép trái cột (cùng phép tính), nên cả hai mép cột rơi đúng trên nét lưới ở mọi chiều rộng.
 
-Điều hướng theo cỡ màn (AppShell): từ 1024px có thanh bên 264px bên trái (logo, "Bài mới", mục chính, bài giải và đề trắc nghiệm gần đây, lượt giải, tài khoản); 640–1023px là thanh hẹp 72px chỉ biểu tượng; dưới 640px là thanh trên 48px (☰, logo, lượt) cộng tab 3 ô dính đáy cao 64px. Dưới 1024px thanh bên đầy đủ là ngăn kéo mở bằng ☰. Mục đang mở đảo nền mực, vạch cam 4px ở mép trái (tab đáy: mép trên). Cột nội dung căn giữa trong phần còn lại; vùng này có lưới riêng neo theo cột của nó. Thanh dính đáy của trang dùng `bottom: var(--dock)` để nằm trên tab đáy.
+Điều hướng theo cỡ màn (AppShell): từ 1024px có thanh bên 264px bên trái (logo, "Bài mới", mục chính, hai nhóm đóng/mở "Bài giải gần đây" (nút "Xem tất cả bài giải" → /bai-giai) và "Trắc nghiệm gần đây" (hai nút liền nhau "Xem tất cả" | "Tạo đề" → /trac-nghiem/tao; không dùng cam), lượt giải, tài khoản); 640–1023px là thanh hẹp 72px chỉ biểu tượng; dưới 640px là thanh trên 48px (☰, logo, lượt) cộng tab 3 ô dính đáy cao 64px. Dưới 1024px thanh bên đầy đủ là ngăn kéo mở bằng ☰. Mục đang mở đảo nền mực, vạch cam 4px ở mép trái (tab đáy: mép trên). Cột nội dung căn giữa trong phần còn lại; vùng này có lưới riêng neo theo cột của nó. Thanh dính đáy của trang dùng `bottom: var(--dock)` để nằm trên tab đáy.
 
 Nhịp dọc: thanh trên và mỗi hàng điều hướng cao 48px; mọi hàng điều khiển, hàng danh sách, đầu khối, ô thang gợi ý cao 48px (min-h-12 cho ô có thể xuống dòng). Đệm trong khối 12px; khoảng giữa các khối 16px (20–24px trong trắc nghiệm); khoảng trước một mục mới 40–48px. Trang có đệm trên dưới 24px.
 
-Khung soạn ở phiên giải bài và hỏi đáp dính đáy màn hình (sticky, viền trên 2px mực, nền giấy) để ngón cái với tới; trong phiên giải, thang gợi ý nằm trong khung này. Thanh nộp bài trắc nghiệm cũng dính đáy theo cách đó.
+Khung soạn ở phiên giải bài dính đáy màn hình (sticky, viền trên 2px mực, nền giấy) để ngón cái với tới; trang hỏi đáp có khung nhập nổi trên lưới như khung đề ở trang chủ (panel: đầu khối "Câu hỏi" + lớp + Gửi ảnh, ô nhập tự cao, chân khối gợi ý phím + nút Gửi cam); trong phiên giải, thang gợi ý nằm trong khung này. Thanh nộp bài trắc nghiệm cũng dính đáy theo cách đó. Trang chủ (giải bài) dồn lời chào và khung đề xuống đáy: khung đề là khối giấy viền mực nổi thẳng trên lưới (không có dải nền hay viền trên), cách đáy 24px (điện thoại: cách tab đáy 16px); ô đề tự cao theo nội dung tới 40% màn rồi cuộn. Trang chủ không liệt kê bài gần đây (đã có ở thanh bên và /bai-giai). Trên điện thoại, khi bàn phím mở thì tab đáy ẩn.
 
 Điểm gãy: 400px (hiện chữ "Còn" và tên người dùng ở thanh trên), 640px (tiêu đề lớn hơn, đáp án trắc nghiệm thành 2 cột, hiện ngày trong danh sách).
 

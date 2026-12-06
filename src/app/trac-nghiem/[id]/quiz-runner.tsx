@@ -214,7 +214,7 @@ function Result({ result, onRetry }: { result: QuizResultView; onRetry: () => vo
           <button type="button" onClick={onRetry} className="btn btn-sm btn-primary">
             Làm lại
           </button>
-          <Link href="/trac-nghiem" className="btn btn-sm">
+          <Link href="/trac-nghiem/tao" className="btn btn-sm">
             Đề mới
           </Link>
         </div>

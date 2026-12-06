@@ -4,7 +4,6 @@ import { AppShell } from "@/components/app-shell";
 import { DIFFICULTY_LABEL } from "@/lib/ai/prompts";
 import { listQuizzes } from "@/lib/quiz/service";
 import { requirePageUser } from "@/lib/session";
-import { QuizCreator } from "./quiz-creator";
 
 export default function QuizPage() {
   return (
@@ -25,16 +24,22 @@ async function Content() {
   const quizzes = await listQuizzes(user.id);
   return (
     <>
-      <h1 className="display text-[2.25rem] sm:text-5xl">Trắc nghiệm</h1>
-      <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Chọn chủ đề, gia sư soạn đề và kiểm tra lại từng đáp án trước khi giao.</p>
-      <QuizCreator defaultGrade={user.profile!.grade} />
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div>
+          <h1 className="display text-[2.25rem] sm:text-5xl">Trắc nghiệm</h1>
+          <p className="mt-2 text-[0.9375rem] text-ink-soft">Các đề bạn đã tạo và điểm cao nhất.</p>
+        </div>
+        <Link href="/trac-nghiem/tao" className="btn btn-primary">
+          Tạo đề
+        </Link>
+      </div>
 
-      <section aria-labelledby="my-quizzes" className="mt-10">
-        <h2 id="my-quizzes" className="display mb-3 text-2xl">
+      <section aria-labelledby="my-quizzes">
+        <h2 id="my-quizzes" className="sr-only">
           Đề của bạn
         </h2>
         {quizzes.length === 0 ? (
-          <p className="border-2 border-dashed border-rule bg-paper px-4 py-3 text-sm">Chưa có đề nào. Chọn chủ đề ở trên để tạo đề đầu tiên.</p>
+          <p className="border-2 border-dashed border-rule bg-paper px-4 py-3 text-sm">Chưa có đề nào. <Link href="/trac-nghiem/tao" className="link">Tạo đề đầu tiên</Link>.</p>
         ) : (
           <ul className="panel flex flex-col">
             {quizzes.map((q) => (

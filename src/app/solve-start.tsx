@@ -54,6 +54,11 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
         start();
       }}
     >
+      {(ocr.error || error) && (
+        <p role="alert" className="alert">
+          {ocr.error || error}
+        </p>
+      )}
       <div className="panel">
         <div className="flex h-12 items-center justify-between border-b-2 border-ink px-3">
           <label htmlFor="problem" className="display text-lg">
@@ -68,9 +73,9 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) start();
           }}
-          rows={5}
+          rows={3}
           placeholder="Ví dụ: Tìm x, biết 3x − 7 = 2x + 5"
-          className="block min-h-36 w-full resize-y bg-paper px-3 py-3 text-[1.0625rem] leading-relaxed outline-none placeholder:text-ink-soft focus:bg-signal-wash/40"
+          className="block max-h-[40dvh] min-h-21 w-full resize-none overflow-y-auto [field-sizing:content] bg-paper px-3 py-3 text-[1.0625rem] leading-relaxed outline-none placeholder:text-ink-soft focus:bg-signal-wash/40"
         />
         {fromImage && (
           <p className="border-t-2 border-dashed border-rule px-3 py-2 text-sm text-ink-soft">
@@ -116,11 +121,6 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
         </div>
       </div>
 
-      {(ocr.error || error) && (
-        <p role="alert" className="alert">
-          {ocr.error || error}
-        </p>
-      )}
     </form>
   );
 }

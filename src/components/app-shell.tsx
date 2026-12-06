@@ -6,6 +6,7 @@ import { sidebarData } from "@/lib/sidebar";
 import { plainProblem } from "@/lib/solve/plain";
 import type { RecentSessionView } from "@/lib/solve/service";
 import { ShellFrame, type NavKey } from "./shell-frame";
+import { SidebarGroup } from "./sidebar-group";
 
 /** Khung cho mọi trang của người đã đăng nhập: thanh bên + nội dung trang. */
 export function AppShell({ active, children }: { active: NavKey; children: ReactNode }) {
@@ -85,29 +86,46 @@ async function SidebarBody({ active }: { active: NavKey }) {
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
-        <RecentGroup id="sb-solves" title="Bài giải" empty="Chưa có bài nào.">
-          {data.recentSolves.map((s) => {
-            const m = SOLVE_MARK[s.status];
-            return (
-              <RecentItem key={s.id} href={`/giai/${s.id}`} markCls={m.cls} markLabel={m.label}>
-                {plainProblem(s.problemText)}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <SidebarGroup storeKey="solves" title="Bài giải gần đây">
+          <RecentList empty="Chưa có bài nào.">
+            {data.recentSolves.map((s) => {
+              const m = SOLVE_MARK[s.status];
+              return (
+                <RecentItem key={s.id} href={`/giai/${s.id}`} markCls={m.cls} markLabel={m.label}>
+                  {plainProblem(s.problemText)}
+                </RecentItem>
+              );
+            })}
+          </RecentList>
+          <div className="px-3 pt-3">
+            <Link href="/bai-giai" className="btn btn-sm w-full">
+              Xem tất cả bài giải
+            </Link>
+          </div>
+        </SidebarGroup>
+        <SidebarGroup storeKey="quizzes" title="Trắc nghiệm gần đây">
+          <RecentList empty="Chưa có đề nào.">
+            {data.recentQuizzes.map((q) => (
+              <RecentItem
+                key={q.id}
+                href={`/trac-nghiem/${q.id}`}
+                markCls={q.done ? "border-ink bg-ink" : "border-ink"}
+                markLabel={q.done ? "đã làm" : "chưa làm"}
+              >
+                {q.topic} · lớp {q.grade}
               </RecentItem>
-            );
-          })}
-        </RecentGroup>
-        <RecentGroup id="sb-quizzes" title="Trắc nghiệm" more="/trac-nghiem" empty="Chưa có đề nào.">
-          {data.recentQuizzes.map((q) => (
-            <RecentItem
-              key={q.id}
-              href={`/trac-nghiem/${q.id}`}
-              markCls={q.done ? "border-ink bg-ink" : "border-ink"}
-              markLabel={q.done ? "đã làm" : "chưa làm"}
-            >
-              {q.topic} · lớp {q.grade}
-            </RecentItem>
-          ))}
-        </RecentGroup>
+            ))}
+          </RecentList>
+          <div className="grid grid-cols-2 px-3 pt-3">
+            <Link href="/trac-nghiem" className="btn btn-sm">
+              Xem tất cả
+            </Link>
+            <Link href="/trac-nghiem/tao" className="btn btn-sm btn-ink -ml-0.5">
+              Tạo đề
+            </Link>
+          </div>
+        </SidebarGroup>
       </div>
 
       <div className="flex-none border-t-2 border-ink">
@@ -158,37 +176,11 @@ function QuotaMeter({ used, limit }: { used: number; limit: number }) {
   );
 }
 
-function RecentGroup({
-  id,
-  title,
-  more,
-  empty,
-  children,
-}: {
-  id: string;
-  title: string;
-  more?: string;
-  empty: string;
-  children: ReactNode[];
-}) {
-  return (
-    <section aria-labelledby={id}>
-      <div className="flex items-baseline justify-between px-3 pb-2 pt-5">
-        <h2 id={id} className="text-[0.8125rem] font-semibold text-ink-soft">
-          {title}
-        </h2>
-        {more && (
-          <Link href={more} className="link text-xs">
-            Xem tất cả
-          </Link>
-        )}
-      </div>
-      {children.length === 0 ? (
-        <p className="mx-3 border-2 border-dashed border-rule px-3 py-2 text-xs text-ink-soft">{empty}</p>
-      ) : (
-        <ul className="border-b-2 border-rule">{children}</ul>
-      )}
-    </section>
+function RecentList({ empty, children }: { empty: string; children: ReactNode[] }) {
+  return children.length === 0 ? (
+    <p className="mx-3 border-2 border-dashed border-rule px-3 py-2 text-xs text-ink-soft">{empty}</p>
+  ) : (
+    <ul className="border-b-2 border-rule">{children}</ul>
   );
 }
 

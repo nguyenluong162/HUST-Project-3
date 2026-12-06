@@ -69,38 +69,43 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
         )}
       </ol>
 
-      <form onSubmit={submit} className="sticky bottom-[var(--dock,0px)] flex flex-col gap-3 border-t-2 border-ink bg-paper pb-3 pt-3">
+      {/* Khung nhập nổi trên lưới, dính đáy (giống khung đề ở trang giải bài) */}
+      <form onSubmit={submit} className="sticky bottom-[var(--dock,0px)] flex flex-col gap-3 pb-4 sm:pb-6">
         {ocr.error && (
           <p role="alert" className="alert">
             {ocr.error}
           </p>
         )}
-        <div className="flex items-center justify-between gap-3">
-          <GradeSelect value={grade} onChange={setGrade} />
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) readImage(f);
-              e.target.value = "";
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            disabled={!imageAllowed || ocr.reading}
-            title={imageAllowed ? undefined : "Cần bố mẹ đồng ý trước khi gửi ảnh"}
-            className="btn btn-sm"
-          >
-            {ocr.reading ? "Đang đọc ảnh…" : "Gửi ảnh"}
-          </button>
-        </div>
-        <div className="flex items-stretch">
+        <div className="panel">
+          <div className="flex h-12 items-center gap-3 border-b-2 border-ink px-3">
+            <label htmlFor="question" className="display flex-1 text-lg">
+              Câu hỏi
+            </label>
+            <GradeSelect value={grade} onChange={setGrade} />
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) readImage(f);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={!imageAllowed || ocr.reading}
+              title={imageAllowed ? undefined : "Cần bố mẹ đồng ý trước khi gửi ảnh"}
+              className="btn btn-sm"
+            >
+              {ocr.reading ? "Đang đọc ảnh…" : "Gửi ảnh"}
+            </button>
+          </div>
           <textarea
+            id="question"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -108,20 +113,23 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
             }}
             rows={2}
             placeholder="Nhập câu hỏi hoặc đề bài…"
-            aria-label="Câu hỏi"
-            className="field min-h-12 flex-1 resize-y"
+            className="block max-h-[40dvh] min-h-18 w-full resize-none overflow-y-auto bg-paper px-3 py-3 text-[1.0625rem] leading-relaxed outline-none [field-sizing:content] placeholder:text-ink-soft focus:bg-signal-wash/40"
           />
-          {busy ? (
-            <button type="button" onClick={stop} className="btn -ml-0.5 px-4">
-              Dừng
-            </button>
-          ) : (
-            <button type="submit" disabled={!input.trim()} className="btn btn-primary -ml-0.5 px-4">
-              Gửi
-            </button>
-          )}
+          <div className="flex items-stretch border-t-2 border-ink">
+            <p className="flex flex-1 items-center px-3 py-2 text-xs text-ink-soft">
+              <span className="hidden sm:inline">Enter để gửi, Shift + Enter để xuống dòng · </span>AI có thể sai, hãy kiểm tra lại.
+            </p>
+            {busy ? (
+              <button type="button" onClick={stop} className="btn border-0 border-l-2 border-ink px-6">
+                Dừng
+              </button>
+            ) : (
+              <button type="submit" disabled={!input.trim()} className="btn btn-primary border-0 border-l-2 border-ink px-6 disabled:border-ink">
+                Gửi
+              </button>
+            )}
+          </div>
         </div>
-        <p className="text-xs text-ink-soft">Enter để gửi, Shift + Enter để xuống dòng · AI có thể sai, hãy kiểm tra lại.</p>
       </form>
     </div>
   );

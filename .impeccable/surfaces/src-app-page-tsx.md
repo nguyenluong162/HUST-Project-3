@@ -18,7 +18,7 @@ OWN-WORLD: Nền trắng phủ lưới ô 24px xanh rất nhạt; mực xanh tha
 
 STORY: Học sinh thấy ngay chỗ dán đề, biết mình còn bao nhiêu lượt, bấm một nút để bắt đầu; trong phiên giải luôn biết đang ở gợi ý mấy và còn cách lời giải bao xa.
 
-FIRST VIEWPORT: Thanh trên: chữ "Gia sư Toán" dựng khối bên trái, ô lượt còn lại bên phải; hàng tab Giải bài/Trắc nghiệm/Hỏi đáp gạch chân bằng ô cam. Tiêu đề lớn "Bí bài nào?" chiếm 2–3 hàng ô. Khối đề viền mực: chọn lớp, ô nhập đề, hai nút vuông liền nhau (Chụp đề | Bắt đầu giải, cam, có nét chéo).
+FIRST VIEWPORT: Thanh trên: chữ "Gia sư Toán" dựng khối bên trái, ô lượt còn lại bên phải; hàng tab Giải bài/Trắc nghiệm/Hỏi đáp gạch chân bằng ô cam. Tiêu đề lớn "Xin chào <tên>!" chiếm 2–3 hàng ô. Khối đề viền mực: chọn lớp, ô nhập đề, hai nút vuông liền nhau (Chụp đề | Bắt đầu giải, cam, có nét chéo).
 
 FORM: Lưới giấy kẻ ô (challenger crouwel-grid-specimen thắng ở lượt 2, người dùng chọn). seed:2ad73b374cd966a5. Chữ ký: thang gợi ý là một hàng 4 ô lưới (Gợi ý 1, 2, 3, Lời giải) trên đầu phiên giải; ô được dựng đầy khi mở, ô đang chờ có viền cam, bài tự giải xong thì ô cuối thành ô cam "Tự giải" (người dùng bỏ nét chéo vạch qua thang). Chuyển động duy nhất: ô lấp đầy theo đường chéo (clip-path), tắt khi giảm chuyển động. Điều chỉnh có chủ đích: thang gợi ý nằm trong khung soạn dính đáy màn hình thay vì đầu phiên giải, vì ngón cái với tới được trên điện thoại và học sinh luôn thấy mình đang ở gợi ý mấy (STORY); các ô của thang chính là nút mở gợi ý và xem lời giải.
 
