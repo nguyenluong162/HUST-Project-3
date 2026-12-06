@@ -271,6 +271,8 @@ model Quiz {
   topicId          String?
   topic            CurriculumTopic? @relation(fields: [topicId], references: [id])
   difficulty       String
+  topicLabel       String // chủ đề người dùng nhập
+  timeLimitS       Int? // null = không tính giờ
   sourceDocumentId String?
   sourceDocument   Document?        @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
   createdAt        DateTime         @default(now())
@@ -280,18 +282,19 @@ model Quiz {
 }
 
 model Question {
-  id          String           @id @default(cuid())
-  quizId      String
-  quiz        Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  topicId     String?
-  topic       CurriculumTopic? @relation(fields: [topicId], references: [id])
-  stem        String
-  options     String[]
-  answerIndex Int
-  explanation String
-  verified    Boolean          @default(false) // đã qua bước tự kiểm tra (FR-QUIZ-02)
-  reported    Boolean          @default(false)
-  position    Int
+  id           String           @id @default(cuid())
+  quizId       String
+  quiz         Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  topicId      String?
+  topic        CurriculumTopic? @relation(fields: [topicId], references: [id])
+  stem         String
+  options      String[]
+  answerIndex  Int
+  explanation  String
+  verified     Boolean          @default(false) // đã qua bước tự kiểm tra (FR-QUIZ-02)
+  reported     Boolean          @default(false)
+  reportReason String?
+  position     Int
 }
 
 model QuizAttempt {
@@ -300,7 +303,7 @@ model QuizAttempt {
   quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  answers   Int[]
+  answers   Int[] // -1 = bỏ trống
   score     Float
   durationS Int?
   createdAt DateTime @default(now())

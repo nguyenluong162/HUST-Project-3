@@ -5,7 +5,7 @@ import type { CurrentUser } from "@/lib/session";
 import { SignOutButton } from "./sign-out-button";
 
 /** Đầu trang cho người đã đăng nhập: điều hướng, số lượt giải còn lại, tài khoản. */
-export async function AppHeader({ user, active }: { user: CurrentUser; active: "solve" | "ask" | "account" }) {
+export async function AppHeader({ user, active }: { user: CurrentUser; active: "solve" | "quiz" | "ask" | "account" }) {
   const quota = await quotaSummary(user.id);
   const solves = quota.items.find((i) => i.kind === "solves")!;
   const left = solves.limit === null ? null : Math.max(solves.limit - solves.used, 0);
@@ -27,6 +27,7 @@ export async function AppHeader({ user, active }: { user: CurrentUser; active: "
       </Link>
       <nav aria-label="Chính" className="flex gap-4">
         {link("/", "Giải bài", "solve")}
+        {link("/trac-nghiem", "Trắc nghiệm", "quiz")}
         {link("/hoi-dap", "Hỏi đáp", "ask")}
       </nav>
       <span className="flex-1" />

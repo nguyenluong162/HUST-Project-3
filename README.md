@@ -35,7 +35,7 @@ Kiểm tra kết nối: `curl localhost:3000/api/health`
 | `npm run dev` | Dev server |
 | `npm run build` / `start` | Build và chạy production |
 | `npm test` | Unit test (Vitest) |
-| `npm run eval` | Đánh giá AI trên model thật: độ chính xác kế hoạch giải, gợi ý lộ đáp án (cần DB + proxy) |
+| `npm run eval` | Đánh giá AI trên model thật: kế hoạch giải, gợi ý lộ đáp án, chất lượng và tốc độ soạn trắc nghiệm (cần DB + proxy, ~2 phút) |
 | `npm run typecheck` / `lint` | Kiểm tra kiểu / ESLint |
 | `npm run db:up` / `db:down` | Bật / tắt container |
 | `npm run db:migrate` | Tạo và áp migration |
@@ -52,6 +52,7 @@ src/app/
   page.tsx, solve-start.tsx Trang chủ: nhập / chụp đề, chọn lớp, bắt đầu giải
   giai/[id]/                Màn hình giải bài: gợi ý, gửi bước giải, lời giải, hỏi thêm
   hoi-dap/                  Hỏi đáp Toán tự do
+  trac-nghiem/              Tạo đề, làm bài, kết quả
   api/solve/...             Luồng giải bài (xem bên dưới)
   api/chat/route.ts         Hỏi đáp Toán, streaming (FR-CHAT-01)
   api/ocr/route.ts          Ảnh → Markdown + LaTeX (FR-SOLVE-02)
@@ -67,6 +68,7 @@ src/lib/
   ai/latex-escapes.ts       Sửa lệnh LaTeX bị JSON "nuốt" (\frac → form feed) (có test)
   solve/service.ts          Nghiệp vụ giải bài từng bước
   solve/leak.ts             Phát hiện / che gợi ý lộ đáp án (có test)
+  quiz/                     Soạn, kiểm tra, chấm trắc nghiệm (helpers có test)
   auth.ts, auth-client.ts   Better Auth (server / trình duyệt)
   session.ts                Lấy người dùng hiện tại, bắt buộc đăng nhập
   account/                  Hồ sơ học tập, phụ huynh đồng ý
@@ -105,6 +107,20 @@ Kế hoạch giải không bao giờ được gửi xuống trình duyệt; đá
 | Tin nhắn hỏi đáp | Mỗi tin ở trang Hỏi đáp và mỗi câu hỏi thêm sau khi xong bài |
 
 Gợi ý và nhận xét bước giải không trừ lượt (tối đa 3 gợi ý mỗi bài).
+
+## Trắc nghiệm (FR-QUIZ)
+
+`/trac-nghiem`: chọn chủ đề, lớp, độ khó, số câu (5–30), thời gian → soạn đề → làm bài → chấm → xem lời giải → báo câu sai.
+
+1. Soạn theo lô 3 câu chạy song song, soạn dư 30–100% (đề khó dư nhiều hơn). Model **thiết kế ngược**: trường nháp
+   `design` (chọn đáp án, dựng số liệu, tính thử) đứng trước đề — thiếu bước này đề khó bị loại tới 60%.
+2. Loại câu hỏng / trùng / từng bị báo sai, bỏ nhãn "A." trong phương án.
+3. **Kiểm tra đáp án**: một lượt giải độc lập (không biết đáp án đã gán) phải ra đúng đáp án và đánh giá đề rõ ràng,
+   có đúng một phương án đúng. Lệch thì bỏ và soạn thay (tối đa 2 vòng).
+4. Xáo vị trí phương án; đáp án và lời giải chỉ gửi xuống trình duyệt sau khi nộp bài.
+
+`POST /api/quizzes` trả NDJSON tiến trình; đóng trang giữa chừng đề vẫn được soạn xong và lưu.
+Đo bằng `evals/quiz.eval.ts` (4 đề × 10 câu, lớp 5–8): đủ 10 câu, 6–25 giây/đề, kiểm tra chéo 3 lần: 0–1 câu đáng ngờ / 40.
 
 ## Lưu ý
 
