@@ -363,7 +363,7 @@
       },
       {
         "name": "The Diagonal Means Go Rule",
-        "body": "Nét chéo cam chỉ mang một nghĩa: đi tiếp (trên nút chính) hoặc đã tự giải xong (vạch qua thang). Không dùng làm trang trí.",
+        "body": "Nét chéo cam chỉ mang một nghĩa: đi tiếp (trên nút chính). Không dùng làm trang trí, không vạch qua thang gợi ý.",
         "section": "shapes"
       }
     ],
@@ -381,7 +381,7 @@
       "**Don't** đặt chữ thường màu cam lên nền giấy; cam làm chữ chỉ ở cỡ tiêu đề.",
       "**Don't** dùng màu mực biến đổi (ink) làm chữ trên nền cam; ở chế độ tối nó thành màu sáng.",
       "**Don't** thêm nhãn nhỏ in hoa phía trên tiêu đề (kicker/eyebrow); tiêu đề display đứng một mình.",
-      "**Don't** dùng nét chéo cam vì mục đích trang trí; nó chỉ nghĩa là \"đi tiếp\" hoặc \"đã tự giải\".",
+      "**Don't** dùng nét chéo cam vì mục đích trang trí; nó chỉ nghĩa là \"đi tiếp\".",
       "**Don't** thêm chuyển động khác ngoài lấp ô thang gợi ý và chuyển màu 120ms khi rê chuột/focus."
     ]
   }

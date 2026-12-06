@@ -280,7 +280,7 @@ Ký hiệu nét chéo: một đường chéo từ trên trái xuống dưới ph
 ### Named Rules
 **The Zero Radius Rule.** Không có border-radius ở bất kỳ phần tử nào của giao diện.
 
-**The Diagonal Means Go Rule.** Nét chéo cam chỉ mang một nghĩa: đi tiếp (trên nút chính) hoặc đã tự giải xong (vạch qua thang). Không dùng làm trang trí.
+**The Diagonal Means Go Rule.** Nét chéo cam chỉ mang một nghĩa: đi tiếp (trên nút chính). Không dùng làm trang trí, không vạch qua thang gợi ý.
 
 ## Components
 
@@ -319,7 +319,7 @@ Viền 2px bad, nền bad-wash, chữ mực 0.875rem, đệm 8px 12px. Khung ch�
 Thanh trên cao 48px: logo chữ "Gia sư **Toán**" (display 1.375rem, chữ "Toán" cam), ô lượt còn lại là tag, tên người dùng ẩn dưới 400px. Bên dưới là hàng 3 tab bằng nhau, viền 2px mực, chia bằng viền trái 2px; tab đang mở đảo nền mực chữ giấy với vạch cam 4px ở đáy; tab khác hover wash.
 
 ### Thang gợi ý (Hint Ladder, signature)
-Một hàng ô trong khung viền 2px mực: N ô "Gợi ý 1..N" bằng nhau và một ô "Lời giải" rộng 1.35 lần. Ô đã mở: nền mực, chữ giấy, lấp đầy theo đường chéo khi xuất hiện. Ô kế tiếp: là nút, nền cam nhạt với viền trong 2px cam, hover tô cam đặc. Ô chưa tới: chữ mực phụ. Ô "Lời giải" khi chưa mở: chữ gạch chân rule; đã mở: nền mực. Khi học sinh tự giải: ô cuối thành cam "Tự giải" và một nét chéo cam vạch qua toàn thang. Thang nằm trong khung soạn dính đáy.
+Một hàng ô trong khung viền 2px mực: N ô "Gợi ý 1..N" bằng nhau và một ô "Lời giải" rộng 1.35 lần. Ô đã mở: nền mực, chữ giấy, lấp đầy theo đường chéo khi xuất hiện. Ô kế tiếp: là nút, nền cam nhạt với viền trong 2px cam, hover tô cam đặc. Ô chưa tới: chữ mực phụ. Ô "Lời giải" khi chưa mở: chữ gạch chân rule; đã mở: nền mực. Khi học sinh tự giải: ô cuối thành cam "Tự giải"; không vẽ nét chéo vạch qua thang (người dùng đã bỏ). Thang nằm trong khung soạn dính đáy.
 
 Chuyển động: ô lấp theo clip-path tam giác mở rộng, 420ms `cubic-bezier(0.16, 1, 0.3, 1)`; tắt hoàn toàn khi người dùng chọn giảm chuyển động.
 
@@ -347,5 +347,5 @@ Không thuộc thế giới thị giác nhưng là quy tắc nội dung: đoạn
 - **Don't** đặt chữ thường màu cam lên nền giấy; cam làm chữ chỉ ở cỡ tiêu đề.
 - **Don't** dùng màu mực biến đổi (ink) làm chữ trên nền cam; ở chế độ tối nó thành màu sáng.
 - **Don't** thêm nhãn nhỏ in hoa phía trên tiêu đề (kicker/eyebrow); tiêu đề display đứng một mình.
-- **Don't** dùng nét chéo cam vì mục đích trang trí; nó chỉ nghĩa là "đi tiếp" hoặc "đã tự giải".
+- **Don't** dùng nét chéo cam vì mục đích trang trí; nó chỉ nghĩa là "đi tiếp".
 - **Don't** thêm chuyển động khác ngoài lấp ô thang gợi ý và chuyển màu 120ms khi rê chuột/focus.

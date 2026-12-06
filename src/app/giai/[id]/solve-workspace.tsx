@@ -165,10 +165,9 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
       </ol>
 
       {view.status === "solved" && (
-        <div className="relative overflow-hidden border-2 border-ok bg-ok-wash px-4 py-3">
+        <div className="border-2 border-ok bg-ok-wash px-4 py-3">
           <p className="display text-xl">Bạn đã tự giải được bài này!</p>
           {view.finalAnswer && <Markdown>{`Đáp án: ${view.finalAnswer}`}</Markdown>}
-          <span aria-hidden className="diag absolute right-3 top-3 size-8 text-signal" />
         </div>
       )}
 
@@ -261,10 +260,9 @@ function HintLadder(props: {
     <div
       role="group"
       aria-label={solved ? `Bạn đã tự giải, dùng ${used}/${max} gợi ý` : `Đã dùng ${used}/${max} gợi ý`}
-      className="relative grid border-2 border-ink"
+      className="grid border-2 border-ink"
       style={{ gridTemplateColumns: `repeat(${max}, 1fr) 1.35fr` }}
     >
-      {solved && <span aria-hidden className="diag ladder-fill pointer-events-none absolute inset-0 z-10 text-signal" />}
       {levels.map((n) => {
         const done = n <= used;
         const next = open && n === used + 1;
