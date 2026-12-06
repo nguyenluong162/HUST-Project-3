@@ -1,0 +1,439 @@
+import "server-only";
+import { generateText, Output, streamText } from "ai";
+import { db } from "@/lib/db";
+import { model, modelId } from "@/lib/ai/provider";
+import * as P from "@/lib/ai/prompts";
+import {
+  classificationSchema,
+  solutionPlanSchema,
+  stepReviewSchema,
+  type SolutionPlan,
+  type StepReview,
+} from "@/lib/ai/schemas";
+import { repairDeep } from "@/lib/ai/latex-escapes";
+import { logUsage, tracked } from "@/lib/ai/usage";
+import { answerKey, findLeaks, maskLeaks, mentionsAnswer, type AnswerKey } from "./leak";
+import type { Prisma } from "@/generated/prisma/client";
+
+/**
+ * Luồng giải bài theo từng bước (SRS mục 4.2, UC-01):
+ * phân loại → kế hoạch giải ẩn → gợi ý 1–3 / nhận xét bước giải → lời giải → hỏi thêm.
+ */
+
+export const MAX_HINTS = 3;
+export const PROBLEM_MAX_CHARS = 4000;
+export const STEP_MAX_CHARS = 2000;
+
+export class SolveError extends Error {
+  constructor(
+    public code: string,
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+// ---------- Kiểu dữ liệu trả cho giao diện (không bao giờ chứa kế hoạch giải) ----------
+
+export interface SolveMessageView {
+  id: string;
+  role: "user" | "assistant";
+  kind: string;
+  content: string;
+  meta: Record<string, unknown> | null;
+}
+
+export interface SolveSessionView {
+  id: string;
+  problemText: string;
+  grade: number | null;
+  topic: string | null;
+  problemType: string | null;
+  status: "open" | "solved" | "revealed" | "abandoned";
+  hintsUsed: number;
+  maxHints: number;
+  finalAnswer: string | null; // chỉ có khi đã giải xong hoặc đã xem lời giải
+  messages: SolveMessageView[];
+}
+
+type SessionWithMessages = Prisma.SolveSessionGetPayload<{ include: { messages: true } }>;
+
+function toMessageView(m: SessionWithMessages["messages"][number]): SolveMessageView {
+  return {
+    id: m.id,
+    role: m.role === "user" ? "user" : "assistant",
+    kind: m.kind,
+    content: m.content,
+    meta: (m.meta as Record<string, unknown> | null) ?? null,
+  };
+}
+
+function toView(s: SessionWithMessages): SolveSessionView {
+  const plan = s.plan as SolutionPlan | null;
+  const done = s.status === "solved" || s.status === "revealed";
+  return {
+    id: s.id,
+    problemText: s.problemText,
+    grade: s.grade,
+    topic: s.topicLabel,
+    problemType: s.problemType,
+    status: s.status,
+    hintsUsed: s.hintsUsed,
+    maxHints: MAX_HINTS,
+    finalAnswer: done ? (plan?.final_answer ?? null) : null,
+    messages: s.messages.map(toMessageView),
+  };
+}
+
+// ---------- Tiện ích ----------
+
+async function withRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
+async function loadOwned(userId: string, id: string): Promise<SessionWithMessages> {
+  const s = await db().solveSession.findFirst({
+    where: { id, userId },
+    include: { messages: { orderBy: { createdAt: "asc" } } },
+  });
+  if (!s) throw new SolveError("not_found", 404, "Không tìm thấy phiên giải bài.");
+  return s;
+}
+
+function planOf(s: SessionWithMessages): SolutionPlan {
+  return solutionPlanSchema.parse(s.plan);
+}
+
+function planText(plan: SolutionPlan) {
+  const steps = plan.steps.map((st, i) => `${i + 1}. ${st.description} → ${st.result}`).join("\n");
+  const mistakes = plan.common_mistakes.map((m) => `- ${m}`).join("\n");
+  return `Các bước:\n${steps}\n\nLỗi hay gặp:\n${mistakes || "- (không có)"}`;
+}
+
+const TRANSCRIPT_LABEL: Record<string, string> = {
+  hint: "Gợi ý đã đưa",
+  step: "Học sinh",
+  feedback: "Nhận xét đã đưa",
+  solution: "Lời giải đã trình bày",
+  question: "Học sinh hỏi",
+  answer: "Đã trả lời",
+};
+
+function context(s: SessionWithMessages, plan: SolutionPlan, opts: { withAnswer: boolean }) {
+  const parts = [P.wrap("de_bai", s.problemText), P.wrap("ke_hoach", planText(plan))];
+  if (opts.withAnswer) parts.push(P.wrap("dap_an_an", plan.final_answer));
+  const transcript = s.messages
+    .filter((m) => TRANSCRIPT_LABEL[m.kind])
+    .map((m) => `[${TRANSCRIPT_LABEL[m.kind]}]\n${m.content}`)
+    .join("\n\n");
+  if (transcript) parts.push(P.wrap("lich_su", transcript));
+  return parts.join("\n\n");
+}
+
+const RETRY_NO_LEAK =
+  "LƯU Ý: Bản trước đã nêu đáp án cuối cùng. Viết lại, KHÔNG được nêu bất kỳ con số hay kết luận nào trong <dap_an_an>.";
+
+/**
+ * Sinh nội dung và chặn lộ đáp án: lộ thì sinh lại 1 lần, vẫn lộ thì che số.
+ */
+async function guardAgainstLeak<T>(
+  key: AnswerKey,
+  generate: (extraInstruction?: string) => Promise<T>,
+  textOf: (r: T) => string,
+): Promise<{ result: T; text: string; leakDetected: boolean; retried: boolean; masked: boolean }> {
+  let result = await generate();
+  let leaks = findLeaks(textOf(result), key);
+  if (leaks.length === 0) return { result, text: textOf(result), leakDetected: false, retried: false, masked: false };
+
+  result = await generate(RETRY_NO_LEAK);
+  leaks = findLeaks(textOf(result), key);
+  if (leaks.length === 0) return { result, text: textOf(result), leakDetected: true, retried: true, masked: false };
+
+  return { result, text: maskLeaks(textOf(result), leaks), leakDetected: true, retried: true, masked: true };
+}
+
+// ---------- Nghiệp vụ ----------
+
+export async function getSessionView(userId: string | null, id: string): Promise<SolveSessionView | null> {
+  if (!userId) return null;
+  const s = await db().solveSession.findFirst({
+    where: { id, userId },
+    include: { messages: { orderBy: { createdAt: "asc" } } },
+  });
+  return s ? toView(s) : null;
+}
+
+/** FR-SOLVE-05, FR-SOLVE-06: phân loại đề rồi lập kế hoạch giải ẩn. */
+export async function createSession(
+  userId: string,
+  input: { problemText: string; grade?: number },
+): Promise<SolveSessionView> {
+  const problemText = input.problemText.trim();
+  if (problemText.length < 3) throw new SolveError("problem_too_short", 400, "Đề bài quá ngắn.");
+  if (problemText.length > PROBLEM_MAX_CHARS) throw new SolveError("problem_too_long", 400, "Đề bài quá dài.");
+
+  const classification = await withRetry(() =>
+    tracked({ userId, model: modelId("fast"), purpose: "classify" }, () =>
+      generateText({
+        model: model("fast"),
+        instructions: P.classifyPrompt(),
+        prompt: P.wrap("de_bai", problemText),
+        output: Output.object({ schema: classificationSchema }),
+        maxOutputTokens: 300,
+      }),
+    ),
+  ).then((r) => repairDeep(r.output));
+
+  if (!classification.is_math) {
+    throw new SolveError(
+      "not_math",
+      422,
+      "Đề này có vẻ không phải bài Toán. Gia sư hiện chỉ hỗ trợ môn Toán.",
+    );
+  }
+
+  const grade = input.grade ?? classification.grade ?? undefined;
+
+  const plan = await withRetry(() =>
+    tracked({ userId, model: modelId("plan"), purpose: "plan" }, () =>
+      generateText({
+        model: model("plan"),
+        instructions: P.planPrompt({ grade }),
+        prompt: P.wrap("de_bai", problemText),
+        output: Output.object({ schema: solutionPlanSchema }),
+        maxOutputTokens: 3000,
+      }),
+    ),
+  ).then((r) => repairDeep(r.output));
+
+  const s = await db().solveSession.create({
+    data: {
+      userId,
+      problemText,
+      grade: grade ?? null,
+      topicLabel: classification.topic || null,
+      problemType: classification.problem_type || null,
+      plan,
+    },
+    include: { messages: true },
+  });
+  return toView(s);
+}
+
+/** FR-SOLVE-07: gợi ý mức tiếp theo, không lộ đáp án. */
+export async function nextHint(userId: string, id: string): Promise<SolveMessageView> {
+  const s = await loadOwned(userId, id);
+  if (s.status !== "open") throw new SolveError("session_closed", 409, "Bài này đã kết thúc.");
+  if (s.hintsUsed >= MAX_HINTS) throw new SolveError("no_more_hints", 409, "Bạn đã dùng hết 3 gợi ý.");
+
+  const plan = planOf(s);
+  const level = (s.hintsUsed + 1) as 1 | 2 | 3;
+  const key = answerKey(plan.final_answer, s.problemText);
+  const ctx = context(s, plan, { withAnswer: true });
+
+  const guarded = await guardAgainstLeak(
+    key,
+    (extra) =>
+      tracked({ userId, model: modelId("hint"), purpose: `hint-${level}` }, () =>
+        generateText({
+          model: model("hint"),
+          instructions: [P.hintPrompt({ grade: s.grade ?? undefined }, level), extra].filter(Boolean).join("\n\n"),
+          prompt: ctx,
+          maxOutputTokens: 600,
+        }),
+      ),
+    (r) => r.text,
+  );
+
+  const message = await db().$transaction(async (tx) => {
+    // Chống bấm hai lần: chỉ tăng nếu chưa ai tăng trước
+    const { count } = await tx.solveSession.updateMany({
+      where: { id, hintsUsed: s.hintsUsed, status: "open" },
+      data: { hintsUsed: { increment: 1 } },
+    });
+    if (count === 0) throw new SolveError("conflict", 409, "Gợi ý vừa được tạo, hãy tải lại trang.");
+    return tx.message.create({
+      data: {
+        solveSessionId: id,
+        role: "assistant",
+        kind: "hint",
+        content: guarded.text,
+        model: modelId("hint"),
+        meta: { level, leakDetected: guarded.leakDetected, retried: guarded.retried, masked: guarded.masked },
+      },
+    });
+  });
+  return toMessageView(message);
+}
+
+/** FR-SOLVE-08: nhận xét bước giải hoặc trả lời câu hỏi, không lộ đáp án. */
+export async function reviewStep(
+  userId: string,
+  id: string,
+  text: string,
+): Promise<{ messages: SolveMessageView[]; status: SolveSessionView["status"]; finalAnswer: string | null }> {
+  const studentText = text.trim();
+  if (!studentText) throw new SolveError("empty", 400, "Bạn chưa nhập nội dung.");
+  if (studentText.length > STEP_MAX_CHARS) throw new SolveError("too_long", 400, "Nội dung quá dài.");
+
+  const s = await loadOwned(userId, id);
+  if (s.status !== "open") throw new SolveError("session_closed", 409, "Bài này đã kết thúc.");
+
+  const plan = planOf(s);
+  const key = answerKey(plan.final_answer, s.problemText);
+  const ctx = `${context(s, plan, { withAnswer: true })}\n\n${P.wrap("hoc_sinh_gui", studentText)}`;
+
+  const generate = (extra?: string) =>
+    withRetry(() =>
+      tracked({ userId, model: modelId("hint"), purpose: "step-review" }, () =>
+        generateText({
+          model: model("hint"),
+          instructions: [P.stepFeedbackPrompt({ grade: s.grade ?? undefined }), extra].filter(Boolean).join("\n\n"),
+          prompt: ctx,
+          output: Output.object({ schema: stepReviewSchema }),
+          maxOutputTokens: 800,
+        }),
+      ),
+    ).then((r) => repairDeep(r.output));
+
+  let review: StepReview = await generate();
+  // Đối chiếu: model nói "đã ra đáp án" nhưng bài làm không có đáp số → không tính
+  if (review.reached_final_answer && !mentionsAnswer(studentText, key)) {
+    review = { ...review, reached_final_answer: false };
+  }
+
+  let feedback = review.feedback;
+  let leakMeta = { leakDetected: false, retried: false, masked: false };
+  if (!review.reached_final_answer) {
+    const first = review;
+    const guarded = await guardAgainstLeak(
+      key,
+      async (extra) => (extra ? { ...(await generate(extra)), reached_final_answer: false } : first),
+      (r) => r.feedback,
+    );
+    review = guarded.result;
+    feedback = guarded.text;
+    leakMeta = { leakDetected: guarded.leakDetected, retried: guarded.retried, masked: guarded.masked };
+  }
+
+  const solved = review.verdict === "correct" && review.reached_final_answer;
+
+  const created = await db().$transaction(async (tx) => {
+    const user = await tx.message.create({
+      data: { solveSessionId: id, role: "user", kind: "step", content: studentText },
+    });
+    const fb = await tx.message.create({
+      data: {
+        solveSessionId: id,
+        role: "assistant",
+        kind: "feedback",
+        content: feedback,
+        model: modelId("hint"),
+        meta: { verdict: review.verdict, errorType: review.error_type, solved, ...leakMeta },
+      },
+    });
+    if (solved) await tx.solveSession.update({ where: { id }, data: { status: "solved" } });
+    return [user, fb];
+  });
+
+  return {
+    messages: created.map(toMessageView),
+    status: solved ? "solved" : "open",
+    finalAnswer: solved ? plan.final_answer : null,
+  };
+}
+
+function textResponse(stream: ReadableStream<string>) {
+  return new Response(stream.pipeThrough(new TextEncoderStream()), {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+/** FR-SOLVE-09: lời giải đầy đủ, streaming. Gọi lại thì trả lời giải đã lưu. */
+export async function streamSolution(userId: string, id: string): Promise<Response> {
+  const s = await loadOwned(userId, id);
+  const existing = s.messages.find((m) => m.kind === "solution");
+  if (existing) {
+    return textResponse(
+      new ReadableStream({
+        start(c) {
+          c.enqueue(existing.content);
+          c.close();
+        },
+      }),
+    );
+  }
+
+  const plan = planOf(s);
+  const started = Date.now();
+  const result = streamText({
+    model: model("response"),
+    instructions: P.solutionPrompt({ grade: s.grade ?? undefined }),
+    prompt: context(s, plan, { withAnswer: true }),
+    maxOutputTokens: 3000,
+    onError: ({ error }) => {
+      console.error("[solution] stream error", error);
+      logUsage({ userId, model: modelId("response"), purpose: "solution", latencyMs: Date.now() - started, status: "error" });
+    },
+    onEnd: async ({ text, usage }) => {
+      logUsage({ userId, model: modelId("response"), purpose: "solution", usage, latencyMs: Date.now() - started, status: "ok" });
+      if (!text.trim()) return;
+      await db().$transaction([
+        db().message.create({
+          data: { solveSessionId: id, role: "assistant", kind: "solution", content: text, model: modelId("response") },
+        }),
+        db().solveSession.updateMany({ where: { id, status: "open" }, data: { status: "revealed" } }),
+      ]);
+    },
+  });
+  // Chạy hết stream và lưu kết quả kể cả khi học sinh tải lại trang giữa chừng
+  result.consumeStream();
+  return textResponse(result.textStream);
+}
+
+/** FR-SOLVE-10: hỏi thêm sau khi đã giải xong hoặc xem lời giải, streaming. */
+export async function streamFollowUp(userId: string, id: string, question: string): Promise<Response> {
+  const q = question.trim();
+  if (!q) throw new SolveError("empty", 400, "Bạn chưa nhập câu hỏi.");
+  if (q.length > STEP_MAX_CHARS) throw new SolveError("too_long", 400, "Câu hỏi quá dài.");
+
+  const s = await loadOwned(userId, id);
+  if (s.status === "open") {
+    throw new SolveError("not_finished", 409, "Hãy gửi câu hỏi trong ô bước giải khi bài chưa xong.");
+  }
+
+  const plan = planOf(s);
+  await db().message.create({ data: { solveSessionId: id, role: "user", kind: "question", content: q } });
+
+  const started = Date.now();
+  const result = streamText({
+    model: model("response"),
+    instructions: P.followUpPrompt({ grade: s.grade ?? undefined }),
+    prompt: `${context(s, plan, { withAnswer: true })}\n\n${P.wrap("cau_hoi", q)}`,
+    maxOutputTokens: 1500,
+    onError: ({ error }) => {
+      console.error("[follow-up] stream error", error);
+      logUsage({ userId, model: modelId("response"), purpose: "follow-up", latencyMs: Date.now() - started, status: "error" });
+    },
+    onEnd: async ({ text, usage }) => {
+      logUsage({ userId, model: modelId("response"), purpose: "follow-up", usage, latencyMs: Date.now() - started, status: "ok" });
+      if (text.trim()) {
+        await db().message.create({
+          data: { solveSessionId: id, role: "assistant", kind: "answer", content: text, model: modelId("response") },
+        });
+      }
+    },
+  });
+  // Chạy hết stream và lưu kết quả kể cả khi học sinh tải lại trang giữa chừng
+  result.consumeStream();
+  return textResponse(result.textStream);
+}

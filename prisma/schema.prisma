@@ -1,0 +1,337 @@
+// Mô hình dữ liệu theo SRS mục 6.1
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  student
+  parent
+  admin
+}
+
+enum Plan {
+  free
+  premium
+}
+
+enum SolveStatus {
+  open // đang giải
+  solved // học sinh tự giải xong
+  revealed // đã xem lời giải đầy đủ
+  abandoned
+}
+
+enum MessageRole {
+  user
+  assistant
+  system
+}
+
+// ---------- Tài khoản ----------
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String?
+  role         Role     @default(student)
+  createdAt    DateTime @default(now())
+
+  profile       Profile?
+  subscriptions Subscription[]
+  quotas        DailyQuota[]
+  solveSessions SolveSession[]
+  conversations Conversation[]
+  attachments   Attachment[]
+  quizzes       Quiz[]
+  attempts      QuizAttempt[]
+  decks         Deck[]
+  documents     Document[]
+  mastery       TopicMastery[]
+  feedback      Feedback[]
+  usage         UsageLog[]
+}
+
+model Profile {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grade           Int // 1–12
+  goal            String?
+  textbook        String    @default("KNTT")
+  addressForm     String    @default("minh-ban") // "minh-ban" | "thay-em"
+  parentEmail     String?
+  parentConsentAt DateTime?
+}
+
+model Subscription {
+  id       String    @id @default(cuid())
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     Plan
+  startsAt DateTime  @default(now())
+  endsAt   DateTime?
+  source   String    @default("admin") // "admin" | "payment"
+
+  @@index([userId])
+}
+
+model DailyQuota {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date // ngày theo giờ Việt Nam
+  solves    Int      @default(0)
+  solutions Int      @default(0)
+  messages  Int      @default(0)
+  quizzes   Int      @default(0)
+  grades    Int      @default(0)
+
+  @@id([userId, date])
+}
+
+// ---------- Chương trình học ----------
+
+model CurriculumTopic {
+  id       String @id @default(cuid())
+  textbook String @default("KNTT")
+  grade    Int
+  chapter  String
+  lesson   String
+  title    String
+
+  solveSessions SolveSession[]
+  quizzes       Quiz[]
+  questions     Question[]
+  mastery       TopicMastery[]
+
+  @@index([grade])
+}
+
+// ---------- Giải bài & hỏi đáp ----------
+
+model SolveSession {
+  id            String           @id @default(cuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemText   String
+  sourceImageId String?
+  sourceImage   Attachment?      @relation(fields: [sourceImageId], references: [id], onDelete: SetNull)
+  grade         Int?
+  topicId       String?
+  topic         CurriculumTopic? @relation(fields: [topicId], references: [id])
+  problemType   String?
+  topicLabel    String? // chủ đề do AI phân loại, dạng chữ (trước khi có danh mục CurriculumTopic)
+  plan          Json? // SolutionPlan, ẩn với học sinh
+  hintsUsed     Int              @default(0)
+  status        SolveStatus      @default(open)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  messages Message[]
+
+  @@index([userId, createdAt])
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String?
+  grade     Int?
+  createdAt DateTime @default(now())
+
+  messages Message[]
+
+  @@index([userId, createdAt])
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  solveSessionId String?
+  solveSession   SolveSession? @relation(fields: [solveSessionId], references: [id], onDelete: Cascade)
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  kind           String        @default("chat") // chat | hint | step | feedback | solution | question | answer
+  meta           Json? // ví dụ: { level: 2 } cho gợi ý, { verdict: "incorrect" } cho nhận xét
+  content        String
+  model          String?
+  tokensIn       Int?
+  tokensOut      Int?
+  latencyMs      Int?
+  createdAt      DateTime      @default(now())
+
+  @@index([solveSessionId, createdAt])
+  @@index([conversationId, createdAt])
+}
+
+model Attachment {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storageKey  String
+  mime        String
+  size        Int
+  ocrHtml     String?
+  ocrMarkdown String?
+  createdAt   DateTime @default(now())
+
+  solveSessions SolveSession[]
+}
+
+// ---------- Trắc nghiệm ----------
+
+model Quiz {
+  id               String           @id @default(cuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grade            Int
+  topicId          String?
+  topic            CurriculumTopic? @relation(fields: [topicId], references: [id])
+  difficulty       String
+  sourceDocumentId String?
+  sourceDocument   Document?        @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  createdAt        DateTime         @default(now())
+
+  questions Question[]
+  attempts  QuizAttempt[]
+}
+
+model Question {
+  id          String           @id @default(cuid())
+  quizId      String
+  quiz        Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       CurriculumTopic? @relation(fields: [topicId], references: [id])
+  stem        String
+  options     String[]
+  answerIndex Int
+  explanation String
+  verified    Boolean          @default(false) // đã qua bước tự kiểm tra (FR-QUIZ-02)
+  reported    Boolean          @default(false)
+  position    Int
+}
+
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  quizId    String
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers   Int[]
+  score     Float
+  durationS Int?
+  createdAt DateTime @default(now())
+}
+
+// ---------- Flashcard ----------
+
+model Deck {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime    @default(now())
+  cards     Flashcard[]
+}
+
+model Flashcard {
+  id        String   @id @default(cuid())
+  deckId    String
+  deck      Deck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  front     String
+  back      String
+  fsrsState Json?
+  nextDue   DateTime @default(now())
+  reviews   Review[]
+
+  @@index([deckId, nextDue])
+}
+
+model Review {
+  id         String    @id @default(cuid())
+  cardId     String
+  card       Flashcard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  rating     Int // 1 Quên, 2 Khó, 3 Được, 4 Dễ
+  reviewedAt DateTime  @default(now())
+}
+
+// ---------- Tài liệu ----------
+
+model Document {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  pages     Int             @default(0)
+  status    String          @default("queued") // queued | processing | ready | failed
+  createdAt DateTime        @default(now())
+  chunks    DocumentChunk[]
+  quizzes   Quiz[]
+}
+
+model DocumentChunk {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  page       Int
+  content    String
+  // cột tsvector cho full-text search được thêm bằng migration SQL thủ công
+
+  @@index([documentId, page])
+}
+
+// ---------- Tiến độ, phản hồi, vận hành ----------
+
+model TopicMastery {
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId   String
+  topic     CurriculumTopic @relation(fields: [topicId], references: [id])
+  score     Float           @default(0)
+  updatedAt DateTime        @updatedAt
+
+  @@id([userId, topicId])
+}
+
+model Feedback {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType String // message | question | solution
+  targetId   String
+  rating     Int // 1 hữu ích, -1 không hữu ích
+  comment    String?
+  createdAt  DateTime @default(now())
+}
+
+model PromptVersion {
+  id        String   @id @default(cuid())
+  role      String // fast | plan | hint | response | tool
+  content   String
+  version   Int
+  active    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([role, version])
+}
+
+model UsageLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  model     String
+  purpose   String
+  tokensIn  Int?
+  tokensOut Int?
+  latencyMs Int
+  status    String // ok | error
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}

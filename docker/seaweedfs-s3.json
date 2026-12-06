@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "giasu-dev",
+      "credentials": [{ "accessKey": "giasu", "secretKey": "giasu-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
