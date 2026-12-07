@@ -2,17 +2,27 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 
-/** Chỉ môi trường dev: xem email hệ thống "đã gửi" (chưa có dịch vụ email thật). */
+/**
+ * Chỉ môi trường dev: nhật ký email hệ thống (bảng OutboundEmail).
+ * Với EMAIL_TRANSPORT=smtp, link có token đã bị ẩn; xem email thật trong Mailpit (http://localhost:8025).
+ */
 export default function DevEmailPage() {
   return (
     <main className="page py-6">
-      <h1 className="display mb-6 text-[2.25rem]">Email đã gửi (dev)</h1>
+      <h1 className="display mb-6 text-[2.25rem]">Nhật ký email (dev)</h1>
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <Emails />
       </Suspense>
     </main>
   );
 }
+
+const STATUS: Record<string, string> = {
+  logged: "chỉ ghi log",
+  queued: "đang gửi",
+  sent: "đã gửi",
+  failed: "gửi thất bại",
+};
 
 async function Emails() {
   if (process.env.NODE_ENV === "production") notFound();
@@ -34,7 +44,9 @@ async function Emails() {
         <li key={e.id} className="panel p-4 text-sm">
           <p className="font-semibold">{e.subject}</p>
           <p className="mb-2 text-xs text-muted">
-            Tới {e.to} · {e.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
+            Tới {e.to} · {e.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} ·{" "}
+            <span className={e.status === "failed" ? "font-semibold text-bad" : undefined}>{STATUS[e.status] ?? e.status}</span>
+            {e.error && <> · {e.error}</>}
           </p>
           <pre className="whitespace-pre-wrap font-sans">{linkify(e.text)}</pre>
         </li>

@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { confirmParentConsent, requestParentConsent } from "@/lib/account/consent";
 import { profileInput, saveProfile } from "@/lib/account/profile";
@@ -33,6 +34,7 @@ export async function resendConsentAction(): Promise<ActionState> {
   if (!user) redirect("/dang-nhap");
   try {
     await requestParentConsent(user.id);
+    refresh(); // cập nhật trạng thái "chưa gửi được email" trên trang
     return { ok: "Đã gửi lại email cho bố mẹ." };
   } catch (e) {
     if (e instanceof AppError) return { error: e.message };

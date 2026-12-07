@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ConsentBanner } from "@/components/consent-banner";
+import { hasLiveConsentRequest } from "@/lib/account/consent";
 import { consentPending } from "@/lib/account/profile";
 import { requirePageUser } from "@/lib/session";
 import { SolveStart } from "./solve-start";
@@ -20,9 +21,11 @@ export default function Home() {
 async function HomeContent() {
   const user = await requirePageUser();
   const pending = consentPending(user.profile);
+  const parentEmail = user.profile!.parentEmail;
+  const sent = pending && (await hasLiveConsentRequest(user.id, parentEmail));
   return (
     <>
-      {pending && <ConsentBanner parentEmail={user.profile!.parentEmail} />}
+      {pending && <ConsentBanner parentEmail={parentEmail} sent={sent} />}
       {/* Lời chào và khung đề dồn xuống đáy, trong tầm ngón cái */}
       <span className="flex-1" />
       <h1 className="display text-[3rem] sm:text-[4.5rem]">

@@ -126,12 +126,21 @@ model ParentConsent {
 }
 
 /// Email gửi đi. Chưa có dịch vụ email: dev xem tại /dev/email (chỉ môi trường dev)
+/// Nhật ký email hệ thống. Khi gửi thật, link có token trong `text` được thay bằng "[đã ẩn]".
 model OutboundEmail {
-  id        String   @id @default(cuid())
-  to        String
-  subject   String
-  text      String
-  createdAt DateTime @default(now())
+  id                String    @id @default(cuid())
+  kind              String    @default("other") // parent_consent | other
+  to                String
+  subject           String
+  text              String
+  status            String    @default("queued") // queued | sent | failed | logged (EMAIL_TRANSPORT=log)
+  attempts          Int       @default(0)
+  error             String?
+  providerMessageId String?
+  sentAt            DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([status, createdAt])
 }
 
 model Profile {

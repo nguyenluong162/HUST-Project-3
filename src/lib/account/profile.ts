@@ -69,12 +69,19 @@ export async function saveProfile(userId: string, userEmail: string, input: Prof
     }),
   ]);
 
+  // Hồ sơ đã lưu; gửi email lỗi hoặc bị giới hạn thì không làm hỏng việc lưu: trang chủ báo
+  // "chưa gửi được email" (không có link còn hạn) và học sinh gửi lại ở trang Tài khoản.
+  let consentEmail: "sent" | "skipped" | "failed" = "skipped";
   if (minor && (parentChanged || !before?.parentConsentAt)) {
-    await requestParentConsent(userId).catch((e) => {
-      if (!(e instanceof AppError && e.code === "too_soon")) throw e;
-    });
+    try {
+      await requestParentConsent(userId);
+      consentEmail = "sent";
+    } catch (e) {
+      if (!(e instanceof AppError)) throw e;
+      if (e.code !== "too_soon") consentEmail = "failed";
+    }
   }
-  return { minor };
+  return { minor, consentEmail };
 }
 
 /** Học sinh dưới 16 tuổi chưa có phụ huynh đồng ý (chế độ hạn chế). */

@@ -21,7 +21,7 @@ Yêu cầu: Node 22+, Docker, kết nối VPN tới LLM proxy.
 ```bash
 cp .env.example .env        # điền OPENAI_BASE_URL, OPENAI_API_KEY, BETTER_AUTH_SECRET
 npm install                 # tự chạy prisma generate
-npm run db:up               # bật Postgres, Redis, S3
+npm run db:up               # bật Postgres, Redis, S3, Mailpit
 npm run db:migrate          # tạo bảng
 npm run dev                 # http://localhost:3000
 ```
@@ -73,7 +73,8 @@ src/lib/
   session.ts                Lấy người dùng hiện tại, bắt buộc đăng nhập
   account/                  Hồ sơ học tập, phụ huynh đồng ý
   billing/                  Gói, hạn mức theo ngày
-  mailer.ts                 Gửi email (hiện lưu vào hộp thư gửi đi)
+  mailer.ts                 Gửi email qua SMTP, ghi nhật ký vào OutboundEmail
+  email/                    Gửi có thử lại (deliver.ts), mẫu email HTML + chữ thường (templates.ts)
 src/proxy.ts                Chuyển người chưa đăng nhập sang /dang-nhap
 scripts/admin.mjs           Gán gói / vai trò (npm run admin)
 evals/                      Bộ đề đánh giá AI (npm run eval)
@@ -97,7 +98,7 @@ Kế hoạch giải không bao giờ được gửi xuống trình duyệt; đá
 - Đăng ký bằng email/mật khẩu (≥ 8 ký tự) → khai báo hồ sơ tại `/bat-dau`: tên, lớp, năm sinh, mục tiêu, cách xưng hô.
 - **Dưới 16 tuổi** (tính thận trọng theo năm sinh: năm nay − năm sinh ≤ 16): bắt buộc email phụ huynh; hệ thống gửi link
   xác nhận (hiệu lực 7 ngày). Trong lúc chờ học sinh vẫn gõ đề để học, nhưng **chưa gửi ảnh** được.
-- **Chưa có dịch vụ email thật**: email được lưu vào bảng `OutboundEmail`; ở dev xem tại `/dev/email`.
+- **Email** (B1): xem mục Email bên dưới.
 - **Hạn mức theo ngày (giờ Việt Nam)**, xem `src/lib/billing/plans.ts`. Trừ lượt nguyên tử trong Postgres; AI lỗi thì hoàn lượt.
 
 | Lượt bị trừ | Khi nào |
@@ -169,8 +170,29 @@ các mục chi tiết C2–C5 đang làm. Admin thấy mục "Quản trị" ở 
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy cho mỗi pull request và mỗi lần push lên `main`: typecheck, lint, unit test (có Redis), áp migration lên CSDL trống, kiểm tra `schema.prisma` khớp migration (sửa schema mà quên `npm run db:migrate` thì đỏ), build. CI không gọi model nên không cần bí mật nào. Phiên bản Node lấy từ `.nvmrc`.
 
+## Email (B1)
+
+Gửi qua SMTP chuẩn (nodemailer), nên đổi nhà cung cấp (Amazon SES, Resend, SMTP của trường…) chỉ cần đổi biến môi trường.
+
+| Biến | Ý nghĩa |
+|---|---|
+| `EMAIL_TRANSPORT` | `log` (mặc định): chỉ ghi vào bảng `OutboundEmail`, xem ở `/dev/email`. `smtp`: gửi thật |
+| `SMTP_URL` | `smtp://host:port` hoặc `smtps://user:pass@host:465` |
+| `EMAIL_FROM` | Người gửi, vd. `Gia sư Toán AI <no-reply@tên-miền>` |
+
+- **Dev:** `.env.example` gửi qua **Mailpit** (đã có trong `docker compose`); xem email ở http://localhost:8025.
+- **Mỗi email** được ghi vào `OutboundEmail` trước khi gửi, với trạng thái `queued` → `sent` / `failed` (kèm số lần thử và lỗi).
+  Mỗi lần gửi tối đa 8 giây; lỗi tạm thời thử lại 1 lần, lỗi SMTP 5xx thì không thử lại.
+- **Không lưu link có token** khi gửi thật: bản lưu thay link bằng `[đã ẩn]`.
+- **Gửi thất bại** thì không tạo yêu cầu đồng ý; hồ sơ vẫn lưu, trang chủ báo "Chưa gửi được email cho bố mẹ" và học sinh
+  gửi lại ở trang Tài khoản. Ở production mà vẫn để `EMAIL_TRANSPORT=log` thì coi là gửi thất bại.
+- **Chống gửi thư rác:** chờ 2 phút giữa hai lần gửi tới cùng một email phụ huynh; mỗi địa chỉ nhận ≤ 3 email/giờ;
+  mỗi tài khoản ≤ 5 email/ngày (Redis).
+- **Đổi email phụ huynh** thì link đã gửi tới email cũ hết giá trị.
+- **Production:** tên miền gửi cần bản ghi DNS SPF, DKIM, DMARC theo hướng dẫn của nhà cung cấp, nếu không email dễ vào thư rác.
+
 ## Lưu ý
 
 - API key của LLM proxy chỉ dùng phía server (`server-only`), không bao giờ gửi xuống trình duyệt.
 - Next.js 16 có nhiều thay đổi so với bản cũ: đọc `node_modules/next/dist/docs/` trước khi viết code (xem `AGENTS.md`).
-- Chưa có: quên mật khẩu, dịch vụ email thật, thanh toán, trang quản trị. Xem lộ trình ở SRS mục 9.1.
+- Chưa có: quên mật khẩu, xác thực email khi đăng ký, thanh toán. Xem lộ trình ở SRS mục 9.1.

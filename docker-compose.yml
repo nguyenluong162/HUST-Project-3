@@ -1,4 +1,4 @@
-# Hạ tầng phát triển cục bộ: PostgreSQL, Redis, SeaweedFS (kho ảnh tương thích S3)
+# Hạ tầng phát triển cục bộ: PostgreSQL, Redis, SeaweedFS (kho ảnh tương thích S3), Mailpit (SMTP giả)
 services:
   postgres:
     image: postgres:17-alpine
@@ -29,6 +29,13 @@ services:
     volumes:
       - s3data:/data
       - ./docker/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+
+  # Máy chủ SMTP giả: nhận mọi email app gửi, xem ở http://localhost:8025 (không gửi ra ngoài)
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   pgdata:

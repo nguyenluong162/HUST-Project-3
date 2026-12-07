@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { hasLiveConsentRequest } from "@/lib/account/consent";
 import { consentPending } from "@/lib/account/profile";
 import { PLAN_NAME } from "@/lib/billing/plans";
 import { quotaSummary } from "@/lib/billing/quota";
@@ -25,6 +26,7 @@ async function Account() {
   const quota = await quotaSummary(user.id);
   const p = user.profile!;
   const pending = consentPending(p);
+  const sent = pending && (await hasLiveConsentRequest(user.id, p.parentEmail));
 
   return (
     <>
@@ -94,7 +96,7 @@ async function Account() {
                   đã đồng ý ngày {p.parentConsentAt.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                 </span>
               ) : (
-                <span className="font-semibold text-warn">chưa xác nhận</span>
+                <span className="font-semibold text-warn">{sent ? "chưa xác nhận" : "chưa gửi được email"}</span>
               )}
             </p>
             {pending && <ResendConsent />}

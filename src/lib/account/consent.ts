@@ -2,9 +2,12 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import { parentConsentEmail } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/mailer";
+import { limitEmails } from "@/lib/rate-limit";
 
-const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // link có hiệu lực 7 ngày
+const TOKEN_TTL_DAYS = 7; // link có hiệu lực 7 ngày
+const TOKEN_TTL_MS = TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 2 * 60 * 1000;
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -13,7 +16,11 @@ function appUrl() {
   return (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
-/** Gửi email xin phụ huynh đồng ý. Token chỉ nằm trong link, CSDL lưu SHA-256. */
+/**
+ * Gửi email xin phụ huynh đồng ý. Token chỉ nằm trong link, CSDL lưu SHA-256.
+ * Gửi thất bại thì xoá yêu cầu vừa tạo (link chưa tới tay ai, và để không tính vào thời gian chờ 2 phút)
+ * rồi ném EmailSendError.
+ */
 export async function requestParentConsent(userId: string) {
   const user = await db().user.findUniqueOrThrow({
     where: { id: userId },
@@ -24,29 +31,42 @@ export async function requestParentConsent(userId: string) {
   if (user.profile?.parentConsentAt) return;
 
   const recent = await db().parentConsent.findFirst({
-    where: { userId, createdAt: { gt: new Date(Date.now() - RESEND_COOLDOWN_MS) } },
+    // Tính riêng từng email phụ huynh: sửa email gõ sai ngay sau khi lưu vẫn gửi được tới email mới
+    where: { userId, parentEmail, createdAt: { gt: new Date(Date.now() - RESEND_COOLDOWN_MS) } },
   });
   if (recent) throw new AppError("too_soon", 429, "Vừa gửi email xong, bạn đợi 2 phút rồi gửi lại nhé.");
+  await limitEmails(userId, parentEmail);
 
   const token = randomBytes(32).toString("base64url");
-  await db().parentConsent.create({
+  const consent = await db().parentConsent.create({
     data: { userId, parentEmail, tokenHash: hash(token), expiresAt: new Date(Date.now() + TOKEN_TTL_MS) },
+    select: { id: true },
   });
 
   const link = `${appUrl()}/phu-huynh/dong-y?token=${token}`;
-  await sendEmail({
-    to: parentEmail,
-    subject: `${user.name || "Con bạn"} xin phép dùng Gia sư Toán AI`,
-    text: [
-      "Kính gửi phụ huynh,",
-      "",
-      `${user.name || "Học sinh"} (${user.email}, lớp ${user.profile?.grade ?? "?"}) vừa đăng ký Gia sư Toán AI và cần sự đồng ý của phụ huynh.`,
-      "Gia sư AI hướng dẫn giải bài Toán từng bước theo SGK Kết nối tri thức. Chúng tôi lưu đề bài, bài làm và tin nhắn của học sinh để hỗ trợ việc học.",
-      "",
-      `Xem chi tiết và đồng ý tại: ${link}`,
-      "Link có hiệu lực trong 7 ngày. Nếu bạn không biết về việc đăng ký này, hãy bỏ qua email.",
-    ].join("\n"),
+  const email = parentConsentEmail({
+    childName: user.name,
+    childEmail: user.email,
+    grade: user.profile?.grade ?? null,
+    link,
+    validDays: TOKEN_TTL_DAYS,
   });
+  try {
+    await sendEmail({ to: parentEmail, ...email, kind: "parent_consent", secrets: [link, token] });
+  } catch (e) {
+    await db().parentConsent.delete({ where: { id: consent.id } }).catch(() => {});
+    throw e;
+  }
+}
+
+/** Có link xin đồng ý đã gửi đi và còn hạn hay không (để không báo "đã gửi email" khi chưa gửi được). */
+export async function hasLiveConsentRequest(userId: string, parentEmail: string | null): Promise<boolean> {
+  if (!parentEmail) return false;
+  const live = await db().parentConsent.findFirst({
+    where: { userId, parentEmail, confirmedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true },
+  });
+  return live !== null;
 }
 
 export interface ConsentRequestView {
@@ -59,18 +79,23 @@ export interface ConsentRequestView {
 export async function getConsentRequest(token: string): Promise<ConsentRequestView | null> {
   const c = await db().parentConsent.findUnique({
     where: { tokenHash: hash(token) },
-    include: { user: { select: { name: true, email: true, profile: { select: { grade: true, parentConsentAt: true } } } } },
+    include: { user: { select: { name: true, email: true, profile: { select: { grade: true, parentConsentAt: true, parentEmail: true } } } } },
   });
   if (!c) return null;
-  const status = c.confirmedAt || c.user.profile?.parentConsentAt ? "confirmed" : c.expiresAt < new Date() ? "expired" : "pending";
+  const stale = c.expiresAt < new Date() || c.user.profile?.parentEmail !== c.parentEmail;
+  const status = c.confirmedAt || c.user.profile?.parentConsentAt ? "confirmed" : stale ? "expired" : "pending";
   return { childName: c.user.name, childEmail: c.user.email, grade: c.user.profile?.grade ?? null, status };
 }
 
 export async function confirmParentConsent(token: string): Promise<ConsentRequestView["status"]> {
-  const c = await db().parentConsent.findUnique({ where: { tokenHash: hash(token) } });
+  const c = await db().parentConsent.findUnique({
+    where: { tokenHash: hash(token) },
+    include: { user: { select: { profile: { select: { parentEmail: true } } } } },
+  });
   if (!c) throw new AppError("not_found", 404, "Link không hợp lệ.");
   if (c.confirmedAt) return "confirmed";
-  if (c.expiresAt < new Date()) return "expired";
+  // Học sinh đã đổi sang email phụ huynh khác: link gửi tới email cũ không còn giá trị
+  if (c.expiresAt < new Date() || c.user.profile?.parentEmail !== c.parentEmail) return "expired";
   const now = new Date();
   await db().$transaction([
     db().parentConsent.update({ where: { id: c.id }, data: { confirmedAt: now } }),
