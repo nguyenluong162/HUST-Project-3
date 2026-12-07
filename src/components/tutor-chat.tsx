@@ -1,22 +1,65 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
-import { useRef, useState } from "react";
+import { DefaultChatTransport, type UIMessage } from "ai";
+import { useEffect, useRef, useState } from "react";
 import { GradeSelect } from "@/components/grade-select";
 import { Markdown } from "@/components/markdown";
 import { useOcr } from "@/components/use-ocr";
 
-export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number; imageAllowed: boolean }) {
+export interface TutorChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+}
+
+/**
+ * Khung hỏi đáp. `conversationId` do server sinh sẵn cho hội thoại mới (hoặc là hội thoại đang mở);
+ * chỉ gửi tin nhắn mới nhất, lịch sử server tự lấy từ CSDL (FR-CHAT-03).
+ */
+export function TutorChat({
+  conversationId,
+  initialMessages = [],
+  defaultGrade,
+  imageAllowed,
+}: {
+  conversationId: string;
+  initialMessages?: TutorChatMessage[];
+  defaultGrade: number;
+  imageAllowed: boolean;
+}) {
   const [grade, setGrade] = useState(defaultGrade);
   const [input, setInput] = useState("");
   const ocr = useOcr();
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [transport] = useState(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        // Chỉ gửi tin nhắn mới nhất; lớp học đi kèm từng lần gửi (sendMessage … { body: { grade } })
+        prepareSendMessagesRequest: ({ id, messages, body }) => ({
+          body: { ...body, id, text: textOf(messages[messages.length - 1]) },
+        }),
+      }),
+  );
   const { messages, sendMessage, status, error, stop } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat", body: () => ({ grade }) }),
+    id: conversationId,
+    messages: initialMessages.map(
+      (m): UIMessage => ({ id: m.id, role: m.role, parts: [{ type: "text", text: m.text }] }),
+    ),
+    transport,
   });
   const busy = status === "submitted" || status === "streaming";
+
+  // Hội thoại mới: khi server đã nhận câu hỏi đầu tiên (đang stream), đổi URL sang /hoi-dap/<id>
+  // để tải lại trang vẫn thấy hội thoại. Không điều hướng nên không làm mất trạng thái đang stream.
+  const isNew = initialMessages.length === 0;
+  useEffect(() => {
+    if (isNew && status === "streaming" && window.location.pathname === "/hoi-dap") {
+      window.history.replaceState(null, "", `/hoi-dap/${conversationId}`);
+    }
+  }, [isNew, status, conversationId]);
 
   async function readImage(file: File) {
     const text = await ocr.read(file);
@@ -27,7 +70,7 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
     e.preventDefault();
     const text = input.trim();
     if (!text || busy) return;
-    sendMessage({ text });
+    sendMessage({ text }, { body: { grade } });
     setInput("");
   }
 
@@ -41,7 +84,7 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
           </li>
         )}
         {messages.map((m) => {
-          const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+          const text = textOf(m);
           return (
             <li
               key={m.id}
@@ -142,4 +185,8 @@ function chatErrorMessage(error: Error): string {
     if (typeof msg === "string" && msg) return msg;
   } catch {}
   return "Có lỗi khi gọi gia sư. Bạn thử lại nhé.";
+}
+
+function textOf(m: UIMessage | undefined) {
+  return (m?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join("");
 }

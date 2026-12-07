@@ -1,27 +1,19 @@
-import {
-  convertToModelMessages,
-  createUIMessageStreamResponse,
-  streamText,
-  toUIMessageStream,
-  type UIMessage,
-} from "ai";
 import { z } from "zod";
-import { model, modelId } from "@/lib/ai/provider";
-import { chatPrompt } from "@/lib/ai/prompts";
-import { logUsage } from "@/lib/ai/usage";
-import { consumeQuota, refundQuota } from "@/lib/billing/quota";
+import { CONVERSATION_ID, QUESTION_MAX_CHARS, streamChatTurn } from "@/lib/chat/service";
 import { handle, jsonError, readJson } from "@/lib/http";
 import { limitAiCalls } from "@/lib/rate-limit";
 import { requireApiUser } from "@/lib/session";
 
 export const maxDuration = 60;
 
+// Chỉ nhận tin nhắn mới: lịch sử lấy từ CSDL, trình duyệt không sửa được (FR-CHAT-03).
 const bodySchema = z.object({
-  messages: z.array(z.custom<UIMessage>()).min(1).max(100),
+  id: z.string().regex(CONVERSATION_ID),
+  text: z.string().trim().min(1).max(QUESTION_MAX_CHARS),
   grade: z.number().int().min(1).max(12).optional(),
 });
 
-/** Hỏi đáp kiến thức Toán, streaming (FR-CHAT-01). Trừ 1 tin nhắn hỏi đáp mỗi lần gửi. */
+/** Hỏi đáp kiến thức Toán, streaming (FR-CHAT-01), có lưu lịch sử (FR-CHAT-03). Trừ 1 tin nhắn hỏi đáp mỗi lần gửi. */
 export async function POST(req: Request) {
   const parsed = bodySchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(400, "bad_request", "Yêu cầu không hợp lệ.");
@@ -29,29 +21,10 @@ export async function POST(req: Request) {
   return handle(async () => {
     const user = await requireApiUser();
     await limitAiCalls(user.id);
-    await consumeQuota(user.id, "messages");
-    const started = Date.now();
-
-    const result = streamText({
-      model: model("response"),
-      instructions: chatPrompt({
-        grade: parsed.data.grade ?? user.profile.grade,
-        addressForm: user.profile.addressForm,
-      }),
-      messages: await convertToModelMessages(parsed.data.messages),
-      maxOutputTokens: 2000,
-      onError: ({ error }) => {
-        console.error("[chat] stream error", error);
-        void refundQuota(user.id, "messages");
-        logUsage({ userId: user.id, model: modelId("response"), purpose: "chat", latencyMs: Date.now() - started, status: "error" });
-      },
-      onEnd: ({ usage }) => {
-        logUsage({ userId: user.id, model: modelId("response"), purpose: "chat", usage, latencyMs: Date.now() - started, status: "ok" });
-      },
-    });
-
-    return createUIMessageStreamResponse({
-      stream: toUIMessageStream({ stream: result.stream }),
+    return streamChatTurn(user, {
+      conversationId: parsed.data.id,
+      text: parsed.data.text,
+      grade: parsed.data.grade ?? user.profile.grade,
     });
   });
 }

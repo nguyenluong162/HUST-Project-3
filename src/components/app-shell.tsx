@@ -126,6 +126,23 @@ async function SidebarBody({ active }: { active: NavKey }) {
             </Link>
           </div>
         </SidebarGroup>
+        <SidebarGroup storeKey="chats" title="Hỏi đáp gần đây">
+          <RecentList empty="Chưa có cuộc hỏi đáp nào.">
+            {data.recentChats.map((c) => (
+              <RecentItem key={c.id} href={`/hoi-dap/${c.id}`} markCls="border-ink" markLabel="hỏi đáp">
+                {c.title}
+              </RecentItem>
+            ))}
+          </RecentList>
+          <div className="grid grid-cols-2 px-3 pt-3">
+            <Link href="/hoi-dap/lich-su" className="btn btn-sm">
+              Lịch sử
+            </Link>
+            <Link href="/hoi-dap" className="btn btn-sm btn-ink -ml-0.5">
+              Hỏi mới
+            </Link>
+          </div>
+        </SidebarGroup>
       </div>
 
       <div className="flex-none border-t-2 border-ink">

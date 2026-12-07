@@ -218,13 +218,14 @@ model Conversation {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String?
+  title     String? // tạm là đầu câu hỏi đầu tiên, sau đó gemma-latency đặt lại (FR-CHAT-03)
   grade     Int?
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt // lần trao đổi gần nhất: sắp xếp lịch sử
 
   messages Message[]
 
-  @@index([userId, createdAt])
+  @@index([userId, updatedAt])
 }
 
 model Message {

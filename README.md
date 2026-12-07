@@ -108,6 +108,19 @@ Kế hoạch giải không bao giờ được gửi xuống trình duyệt; đá
 
 Gợi ý và nhận xét bước giải không trừ lượt (tối đa 3 gợi ý mỗi bài).
 
+Ngoài hạn mức ngày còn **giới hạn tần suất 30 lời gọi AI/phút/người** (NFR-SEC-03, `src/lib/rate-limit.ts`): cửa sổ trượt
+trên Redis, áp cho mọi endpoint gọi AI (kể cả gợi ý, nhận xét bước, OCR). Vượt thì trả 429 kèm `Retry-After`; Redis lỗi thì cho qua.
+
+## Hỏi đáp (FR-CHAT)
+
+- `/hoi-dap`: hỏi mới. Mã hội thoại sinh sẵn ở server; hội thoại chỉ được lưu khi gửi câu đầu tiên, lúc đó URL đổi sang
+  `/hoi-dap/<id>` (không điều hướng) để tải lại trang vẫn còn.
+- `/hoi-dap/<id>`: mở lại và hỏi tiếp. Trình duyệt chỉ gửi tin nhắn mới; **ngữ cảnh (20 tin gần nhất) lấy từ CSDL**, nên
+  không sửa được lịch sử gửi lên model.
+- Tiêu đề: tạm là đầu câu hỏi đầu tiên, sau câu trả lời đầu tiên `gemma-latency` đặt lại (3–8 từ).
+- `/hoi-dap/lich-su?q=`: tìm theo từ khoá trong tiêu đề và nội dung, **không phân biệt dấu** (extension `unaccent`:
+  "phan so" khớp "phân số"), có đoạn trích tô đậm chỗ khớp. Thanh bên hiện 4 cuộc gần nhất.
+
 ## Trắc nghiệm (FR-QUIZ)
 
 `/trac-nghiem`: chọn chủ đề, lớp, độ khó, số câu (5–30), thời gian → soạn đề → làm bài → chấm → xem lời giải → báo câu sai.
