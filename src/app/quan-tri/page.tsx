@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
 import { requireAdminPage } from "@/lib/admin/guard";
@@ -32,11 +33,12 @@ async function Content() {
       <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Tình hình hệ thống và các việc cần xem lại.</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Section title="Người dùng" soon="C2" note="Tạm dùng npm run admin để gán gói và vai trò.">
+        <Section title="Người dùng" href="/quan-tri/nguoi-dung" hrefLabel="Quản lý người dùng">
           <Row label="Tổng số tài khoản" value={nf.format(o.users.total)} />
           <Row label="Mới trong 7 ngày" value={nf.format(o.users.new7d)} />
           <Row label="Đang dùng Premium" value={nf.format(o.users.premium)} />
           <Row label="Quản trị viên" value={nf.format(o.users.admins)} />
+          <Row label="Đang bị khoá" value={nf.format(o.users.locked)} />
         </Section>
 
         <Section title="Phản hồi cần xem" soon="C3">
@@ -58,7 +60,8 @@ async function Content() {
   );
 }
 
-function Section({ title, soon, note, children }: { title: string; soon?: string; note?: string; children?: ReactNode }) {
+function Section(props: { title: string; soon?: string; note?: string; href?: string; hrefLabel?: string; children?: ReactNode }) {
+  const { title, soon, note, href, hrefLabel, children } = props;
   return (
     <section className="panel flex flex-col">
       <div className="flex h-12 items-center justify-between gap-2 border-b-2 border-ink px-3">
@@ -67,6 +70,11 @@ function Section({ title, soon, note, children }: { title: string; soon?: string
       </div>
       {children && <dl>{children}</dl>}
       {note && <p className="mt-auto border-t-2 border-rule px-3 py-2 text-xs text-ink-soft">{note}</p>}
+      {href && (
+        <Link href={href} className="mt-auto flex h-12 items-center justify-between border-t-2 border-ink px-3 text-sm font-semibold hover:bg-wash">
+          {hrefLabel ?? "Xem"} <span aria-hidden>→</span>
+        </Link>
+      )}
     </section>
   );
 }

@@ -40,8 +40,8 @@ Kiểm tra kết nối: `curl localhost:3000/api/health`
 | `npm run db:up` / `db:down` | Bật / tắt container |
 | `npm run db:migrate` | Tạo và áp migration |
 | `npm run db:studio` | Xem dữ liệu bằng Prisma Studio |
-| `npm run admin -- plan <email> premium [số-ngày]` | Gán gói Premium (`free` để huỷ) |
-| `npm run admin -- role <email> admin` | Đặt vai trò |
+| `npm run admin -- role <email> admin` | Tạo admin đầu tiên. Việc khác làm ở `/quan-tri/nguoi-dung` |
+| `npm run admin -- plan <email> premium [số-ngày]` | Gán gói Premium (`free` để huỷ), không ghi nhật ký quản trị |
 | `npm run admin -- show <email>` | Xem vai trò và các gói |
 
 ## Cấu trúc
@@ -76,7 +76,7 @@ src/lib/
   mailer.ts                 Gửi email qua SMTP, ghi nhật ký vào OutboundEmail
   email/                    Gửi có thử lại (deliver.ts), mẫu email HTML + chữ thường (templates.ts)
 src/proxy.ts                Chuyển người chưa đăng nhập sang /dang-nhap
-scripts/admin.mjs           Gán gói / vai trò (npm run admin)
+scripts/admin.mjs           Tạo admin đầu tiên, gán gói / vai trò từ dòng lệnh (npm run admin)
 evals/                      Bộ đề đánh giá AI (npm run eval)
 docker-compose.yml          Hạ tầng dev
 ```
@@ -164,7 +164,19 @@ và ghi chú. Bấm lại nút đang chọn thì bỏ đánh giá. Lưu ở bả
 `src/proxy.ts` kiểm tra phiên và vai trò trước khi render và trả **403** (viết lại sang `/khong-co-quyen`);
 trang gọi lại `forbidden()` (`experimental.authInterrupts`); API `/api/admin/*` dùng `requireAdminApi()` (401/403).
 Trang hiện số liệu nhanh (người dùng, phản hồi tiêu cực, câu bị báo sai, câu bị kiểm duyệt chặn, lời gọi AI 24 giờ);
-các mục chi tiết C2–C5 đang làm. Admin thấy mục "Quản trị" ở thanh bên.
+các mục chi tiết C3–C5 đang làm. Admin thấy mục "Quản trị" ở thanh bên.
+
+### Người dùng (C2, FR-ADMIN-01)
+
+`/quan-tri/nguoi-dung`: tìm theo email hoặc tên (không cần dấu), lọc Premium / Quản trị / Đã khoá, 25 người/trang.
+Trang chi tiết: thông tin, hồ sơ, đồng ý của phụ huynh, hoạt động, hạn mức hôm nay, và các thao tác:
+
+- **Khoá** (bắt buộc ghi lý do): xoá mọi phiên nên người dùng bị đăng xuất ngay; `auth.ts` chặn tạo phiên mới
+  (cả đăng nhập Google); `getCurrentUser()` coi tài khoản bị khoá là chưa đăng nhập. **Mở khoá** trả lại như cũ.
+- **Gói:** gán Premium 30 / 90 / 365 ngày hoặc không hết hạn (kết thúc gói đang chạy rồi tạo gói mới), hoặc kết thúc Premium.
+- **Vai trò:** học sinh / phụ huynh / quản trị.
+- Admin không tự khoá hay tự đổi vai trò của mình (tránh mất quyền quản trị).
+- Mọi thao tác ghi vào bảng `AdminAction` (ai làm, lúc nào, chi tiết), hiện ở cuối trang chi tiết.
 
 ## CI
 

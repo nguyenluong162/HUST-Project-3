@@ -42,6 +42,9 @@ model User {
   emailVerified Boolean  @default(false)
   image         String?
   role          Role     @default(student)
+  /// Bị admin khoá (C2): không đăng nhập được, mọi phiên bị xoá
+  lockedAt      DateTime?
+  lockReason    String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now()) @updatedAt
 
@@ -63,6 +66,22 @@ model User {
   mastery        TopicMastery[]
   feedback       Feedback[]
   usage          UsageLog[]
+  adminActions   AdminAction[] @relation("AdminActionBy")
+  adminTargeted  AdminAction[] @relation("AdminActionOn")
+}
+
+/// Nhật ký thao tác quản trị trên người dùng (C2): khoá, mở khoá, đổi gói, đổi vai trò
+model AdminAction {
+  id        String   @id @default(cuid())
+  adminId   String?
+  admin     User?    @relation("AdminActionBy", fields: [adminId], references: [id], onDelete: SetNull)
+  targetId  String
+  target    User     @relation("AdminActionOn", fields: [targetId], references: [id], onDelete: Cascade)
+  action    String // lock | unlock | plan | role
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([targetId, createdAt])
 }
 
 // ---------- Better Auth (FR-AUTH-01). Tên trường theo yêu cầu của thư viện ----------

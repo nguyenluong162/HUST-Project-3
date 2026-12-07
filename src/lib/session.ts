@@ -28,11 +28,15 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!session) return null;
   const user = await db().user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, name: true, role: true, profile: true },
+    select: { id: true, email: true, name: true, role: true, profile: true, lockedAt: true },
   });
-  if (!user) return null;
+  // Bị khoá: coi như chưa đăng nhập (phiên đã bị xoá khi khoá; đây là lớp chặn thứ hai)
+  if (!user || user.lockedAt) return null;
   return {
-    ...user,
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
     profile: user.profile && {
       grade: user.profile.grade,
       birthYear: user.profile.birthYear,

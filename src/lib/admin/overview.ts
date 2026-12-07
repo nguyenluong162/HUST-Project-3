@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 
 export interface AdminOverview {
-  users: { total: number; new7d: number; premium: number; admins: number };
+  users: { total: number; new7d: number; premium: number; admins: number; locked: number };
   ai: { calls24h: number; errors24h: number; p50LatencyMs: number | null };
   feedback: { negative7d: number; positive7d: number };
   reportedQuestions: number;
@@ -15,14 +15,20 @@ const DAY = 24 * 3600 * 1000;
 export async function adminOverview(now = new Date()): Promise<AdminOverview> {
   const d1 = new Date(now.getTime() - DAY);
   const d7 = new Date(now.getTime() - 7 * DAY);
-  const [total, new7d, premium, admins, calls24h, errors24h, latency, negative7d, positive7d, reported, moderated] =
+  const [total, new7d, premium, admins, locked, calls24h, errors24h, latency, negative7d, positive7d, reported, moderated] =
     await Promise.all([
       db().user.count(),
       db().user.count({ where: { createdAt: { gte: d7 } } }),
-      db().subscription.count({
-        where: { plan: "premium", startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+      // Đếm người, không đếm gói: một người có thể có nhiều gói Premium chồng nhau
+      db().user.count({
+        where: {
+          subscriptions: {
+            some: { plan: "premium", startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+          },
+        },
       }),
       db().user.count({ where: { role: "admin" } }),
+      db().user.count({ where: { lockedAt: { not: null } } }),
       db().usageLog.count({ where: { createdAt: { gte: d1 } } }),
       db().usageLog.count({ where: { createdAt: { gte: d1 }, status: "error" } }),
       db().$queryRaw<{ p50: number | null }[]>`
@@ -38,7 +44,7 @@ export async function adminOverview(now = new Date()): Promise<AdminOverview> {
     ]);
   const p50 = latency[0]?.p50;
   return {
-    users: { total, new7d, premium, admins },
+    users: { total, new7d, premium, admins, locked },
     ai: { calls24h, errors24h, p50LatencyMs: p50 == null ? null : Math.round(Number(p50)) },
     feedback: { negative7d, positive7d },
     reportedQuestions: reported,

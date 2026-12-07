@@ -1,6 +1,7 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/lib/db";
 
@@ -26,6 +27,19 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: { type: ["student", "parent", "admin"], required: false, defaultValue: "student", input: false },
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        // Tài khoản bị khoá (C2) không tạo được phiên mới, kể cả đăng nhập bằng Google
+        before: async (session) => {
+          const user = await db().user.findUnique({ where: { id: session.userId }, select: { lockedAt: true } });
+          if (user?.lockedAt) {
+            throw new APIError("FORBIDDEN", { code: "ACCOUNT_LOCKED", message: "Tài khoản đã bị khoá." });
+          }
+        },
+      },
     },
   },
   advanced: {

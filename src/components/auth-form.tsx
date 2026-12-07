@@ -12,6 +12,7 @@ const ERRORS: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Mật khẩu cần ít nhất 8 ký tự.",
   PASSWORD_TOO_LONG: "Mật khẩu quá dài.",
   INVALID_EMAIL: "Email không hợp lệ.",
+  ACCOUNT_LOCKED: "Tài khoản này đã bị khoá. Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.",
 };
 
 function message(error: { code?: string; message?: string; status?: number }) {

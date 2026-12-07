@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Công cụ quản trị tạm thời (trước khi có trang quản trị FR-ADMIN-01).
+ * Công cụ quản trị dòng lệnh. Việc hằng ngày làm ở trang /quan-tri/nguoi-dung (C2), có ghi nhật ký;
+ * script này còn dùng để tạo admin đầu tiên (chưa có ai vào được trang quản trị).
  *
  *   npm run admin -- plan <email> premium [số-ngày]   Gán gói Premium (bỏ trống số ngày = không hết hạn)
  *   npm run admin -- plan <email> free                Huỷ Premium (kết thúc ngay)

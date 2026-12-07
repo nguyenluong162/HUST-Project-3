@@ -13,10 +13,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/dang-nhap", request.url));
   }
   if (request.nextUrl.pathname.startsWith("/quan-tri")) {
+    // Server action (POST có header Next-Action) của trang quản trị: trả thẳng 401/403,
+    // không chuyển hướng hay viết lại trang (Next sẽ báo 409 "Server Action unavailable")
+    const action = request.headers.has("next-action");
     const session = await auth.api.getSession({ headers: request.headers });
-    if (!session) return NextResponse.redirect(new URL("/dang-nhap", request.url));
+    if (!session) {
+      return action ? new NextResponse(null, { status: 401 }) : NextResponse.redirect(new URL("/dang-nhap", request.url));
+    }
     if ((session.user as { role?: string }).role !== "admin") {
-      return NextResponse.rewrite(new URL("/khong-co-quyen", request.url), { status: 403 });
+      return action
+        ? new NextResponse(null, { status: 403 })
+        : NextResponse.rewrite(new URL("/khong-co-quyen", request.url), { status: 403 });
     }
   }
   return NextResponse.next();
