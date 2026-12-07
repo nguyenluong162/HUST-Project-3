@@ -18,6 +18,7 @@ import { consumeQuota, refundQuota, withQuota } from "@/lib/billing/quota";
 import { AppError } from "@/lib/errors";
 import { myRatings } from "@/lib/feedback/service";
 import type { Rating } from "@/lib/feedback/reasons";
+import { pageInfo, SOLVE_FILTERS, type SolveFilter } from "./list-params";
 import { answerKey, findLeaks, maskLeaks, mentionsAnswer, type AnswerKey } from "./leak";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -499,4 +500,35 @@ export async function listRecentSessions(userId: string, take = 5): Promise<Rece
     select: { id: true, problemText: true, status: true, hintsUsed: true, createdAt: true },
   });
   return rows.map((r) => ({ ...r, maxHints: MAX_HINTS }));
+}
+
+// ---------- Danh sách đầy đủ có lọc và phân trang (/bai-giai) ----------
+
+export interface SessionPage {
+  items: RecentSessionView[];
+  filter: SolveFilter;
+  page: number;
+  pages: number;
+  /** Số bài theo từng bộ lọc, hiện trên các tab. */
+  counts: Record<SolveFilter, number>;
+}
+
+export async function listSessionsPage(userId: string, filter: SolveFilter, page: number): Promise<SessionPage> {
+  const groups = await db().solveSession.groupBy({ by: ["status"], where: { userId }, _count: { _all: true } });
+  const countOf = (f: SolveFilter) => {
+    const statuses = SOLVE_FILTERS[f].statuses as readonly string[] | null;
+    return groups.filter((g) => !statuses || statuses.includes(g.status)).reduce((n, g) => n + g._count._all, 0);
+  };
+  const counts = { "": countOf(""), "dang-lam": countOf("dang-lam"), "da-xong": countOf("da-xong") };
+
+  const statuses = SOLVE_FILTERS[filter].statuses;
+  const { pages, current, skip, take } = pageInfo(counts[filter], page);
+  const rows = await db().solveSession.findMany({
+    where: { userId, ...(statuses ? { status: { in: [...statuses] } } : {}) },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take,
+    select: { id: true, problemText: true, status: true, hintsUsed: true, createdAt: true },
+  });
+  return { items: rows.map((r) => ({ ...r, maxHints: MAX_HINTS })), filter, page: current, pages, counts };
 }
