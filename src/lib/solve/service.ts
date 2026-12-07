@@ -16,6 +16,7 @@ import { repairDeep } from "@/lib/ai/latex-escapes";
 import { logUsage, tracked } from "@/lib/ai/usage";
 import { consumeQuota, refundQuota, withQuota } from "@/lib/billing/quota";
 import { AppError } from "@/lib/errors";
+import { assertSafeInput, safeOutput } from "@/lib/ai/moderation";
 import { myRatings } from "@/lib/feedback/service";
 import type { Rating } from "@/lib/feedback/reasons";
 import { pageInfo, SOLVE_FILTERS, type SolveFilter } from "./list-params";
@@ -201,6 +202,7 @@ export async function createSession(
   const problemText = input.problemText.trim();
   if (problemText.length < 3) throw new SolveError("problem_too_short", 400, "Đề bài quá ngắn.");
   if (problemText.length > PROBLEM_MAX_CHARS) throw new SolveError("problem_too_long", 400, "Đề bài quá dài.");
+  await assertSafeInput(userId, problemText); // NFR-AI-03: chặn thì không trừ lượt, không gọi tiếp
   return withQuota(userId, "solves", () => createSessionUnmetered(userId, { ...input, problemText }));
 }
 
@@ -286,6 +288,7 @@ export async function nextHint(userId: string, id: string): Promise<SolveMessage
       ),
     (r) => r.text,
   );
+  const out = await safeOutput(userId, guarded.text); // NFR-AI-03: kiểm duyệt đầu ra
 
   const message = await db().$transaction(async (tx) => {
     // Chống bấm hai lần: chỉ tăng nếu chưa ai tăng trước
@@ -299,9 +302,15 @@ export async function nextHint(userId: string, id: string): Promise<SolveMessage
         solveSessionId: id,
         role: "assistant",
         kind: "hint",
-        content: guarded.text,
+        content: out.text,
         model: modelId("hint"),
-        meta: { level, leakDetected: guarded.leakDetected, retried: guarded.retried, masked: guarded.masked },
+        meta: {
+          level,
+          leakDetected: guarded.leakDetected,
+          retried: guarded.retried,
+          masked: guarded.masked,
+          ...(out.blocked ? { moderated: true } : {}),
+        },
       },
     });
   });
@@ -320,6 +329,7 @@ export async function reviewStep(
 
   const s = await loadOwned(userId, id);
   if (s.status !== "open") throw new SolveError("session_closed", 409, "Bài này đã kết thúc.");
+  await assertSafeInput(userId, studentText);
 
   const plan = planOf(s);
   const key = answerKey(plan.final_answer, s.problemText);
@@ -361,6 +371,8 @@ export async function reviewStep(
   }
 
   const solved = review.verdict === "correct" && review.reached_final_answer;
+  const out = await safeOutput(userId, feedback);
+  feedback = out.text;
 
   const created = await db().$transaction(async (tx) => {
     const user = await tx.message.create({
@@ -373,7 +385,7 @@ export async function reviewStep(
         kind: "feedback",
         content: feedback,
         model: modelId("hint"),
-        meta: { verdict: review.verdict, errorType: review.error_type, solved, ...leakMeta },
+        meta: { verdict: review.verdict, errorType: review.error_type, solved, ...leakMeta, ...(out.blocked ? { moderated: true } : {}) },
       },
     });
     if (solved) await tx.solveSession.update({ where: { id }, data: { status: "solved" } });
@@ -427,9 +439,19 @@ export async function streamSolution(userId: string, id: string): Promise<Respon
     onEnd: async ({ text, usage }) => {
       logUsage({ userId, model: modelId("response"), purpose: "solution", usage, latencyMs: Date.now() - started, status: "ok" });
       if (!text.trim()) return;
+      // Đã stream cho học sinh; bị chặn thì bản lưu (xem lại) là câu thay thế
+      const out = await safeOutput(userId, text);
       await db().$transaction([
         db().message.create({
-          data: { id: messageId, solveSessionId: id, role: "assistant", kind: "solution", content: text, model: modelId("response") },
+          data: {
+            id: messageId,
+            solveSessionId: id,
+            role: "assistant",
+            kind: "solution",
+            content: out.text,
+            model: modelId("response"),
+            ...(out.blocked ? { meta: { moderated: true } } : {}),
+          },
         }),
         db().solveSession.updateMany({ where: { id, status: "open" }, data: { status: "revealed" } }),
       ]);
@@ -451,6 +473,7 @@ export async function streamFollowUp(userId: string, id: string, question: strin
     throw new SolveError("not_finished", 409, "Hãy gửi câu hỏi trong ô bước giải khi bài chưa xong.");
   }
 
+  await assertSafeInput(userId, q);
   const plan = planOf(s);
   await consumeQuota(userId, "messages");
   await db().message.create({ data: { solveSessionId: id, role: "user", kind: "question", content: q } });
@@ -470,8 +493,17 @@ export async function streamFollowUp(userId: string, id: string, question: strin
     onEnd: async ({ text, usage }) => {
       logUsage({ userId, model: modelId("response"), purpose: "follow-up", usage, latencyMs: Date.now() - started, status: "ok" });
       if (text.trim()) {
+        const out = await safeOutput(userId, text);
         await db().message.create({
-          data: { id: messageId, solveSessionId: id, role: "assistant", kind: "answer", content: text, model: modelId("response") },
+          data: {
+            id: messageId,
+            solveSessionId: id,
+            role: "assistant",
+            kind: "answer",
+            content: out.text,
+            model: modelId("response"),
+            ...(out.blocked ? { meta: { moderated: true } } : {}),
+          },
         });
       }
     },

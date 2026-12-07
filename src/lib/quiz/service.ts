@@ -1,3 +1,4 @@
+import { assertSafeInput } from "@/lib/ai/moderation";
 import "server-only";
 import { generateText, Output } from "ai";
 import { db } from "@/lib/db";
@@ -99,6 +100,7 @@ export async function createQuiz(
 ): Promise<{ quizId: string; count: number; rejected: number }> {
   const topic = req.topic.trim();
   if (topic.length < 2) throw new AppError("topic_required", 400, "Hãy nhập chủ đề.");
+  await assertSafeInput(userId, topic); // NFR-AI-03: chặn thì không trừ lượt, không soạn đề
 
   return withQuota(userId, "quizzes", async () => {
     // Câu từng bị báo sai cùng lớp: không ra lại (FR-QUIZ-04)

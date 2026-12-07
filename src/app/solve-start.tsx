@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/error-notice";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { GradeSelect } from "@/components/grade-select";
@@ -54,11 +55,7 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
         start();
       }}
     >
-      {(ocr.error || error) && (
-        <p role="alert" className="alert">
-          {ocr.error || error}
-        </p>
-      )}
+      {(ocr.error || error) && <ErrorNotice message={ocr.error || error} />}
       <div className="panel">
         <div className="flex h-12 items-center justify-between border-b-2 border-ink px-3">
           <label htmlFor="problem" className="display text-lg">

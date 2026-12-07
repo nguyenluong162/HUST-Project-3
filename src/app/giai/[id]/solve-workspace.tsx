@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/error-notice";
 import { useEffect, useRef, useState } from "react";
 import { FeedbackBar } from "@/components/feedback-bar";
 import { Markdown } from "@/components/markdown";
@@ -198,11 +199,7 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
           onConfirm={reveal}
           onCancel={() => setConfirmReveal(false)}
         />
-        {error && (
-          <p role="alert" className="alert">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNotice message={error} />}
         <div className="flex items-stretch">
           <textarea
             value={input}

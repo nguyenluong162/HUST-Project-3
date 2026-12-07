@@ -1,6 +1,7 @@
 import "server-only";
-import { createUIMessageStreamResponse, generateId, generateText, streamText, toUIMessageStream, type ModelMessage } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, generateId, generateText, streamText, toUIMessageStream, type ModelMessage } from "ai";
 import { db } from "@/lib/db";
+import { BLOCKED_MESSAGE, moderate, safeOutput, SELF_HARM_SUPPORT, type ModerationCategory } from "@/lib/ai/moderation";
 import { model, modelId } from "@/lib/ai/provider";
 import * as P from "@/lib/ai/prompts";
 import { logUsage, tracked } from "@/lib/ai/usage";
@@ -87,6 +88,10 @@ export async function streamChatTurn(
   if (existing && existing.userId !== user.id) throw notFound();
   const isNew = !existing;
 
+  // NFR-AI-03: kiểm duyệt trước khi gọi model; bị chặn thì gia sư trả lời bằng câu cố định, không trừ lượt
+  const category = await moderate(text, { userId: user.id, direction: "input" });
+  if (category !== "safe") return blockedTurn(user.id, input.conversationId, isNew, input.grade, text, category);
+
   await consumeQuota(user.id, "messages");
 
   const conversationId = input.conversationId;
@@ -136,13 +141,16 @@ export async function streamChatTurn(
       const latencyMs = Date.now() - started;
       logUsage({ userId: user.id, model: modelName, purpose: "chat", usage, latencyMs, status: "ok" });
       if (!answer.trim()) return;
+      // Đã stream cho học sinh; bị chặn thì bản lưu (xem lại, ngữ cảnh lượt sau) là câu thay thế
+      const out = await safeOutput(user.id, answer);
       await db().message.create({
         data: {
           id: answerId,
           conversationId,
           role: "assistant",
           kind: "chat",
-          content: answer,
+          content: out.text,
+          ...(out.blocked ? { meta: { moderated: true } } : {}),
           model: modelName,
           tokensIn: usage?.inputTokens ?? null,
           tokensOut: usage?.outputTokens ?? null,
@@ -161,6 +169,46 @@ export async function streamChatTurn(
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({ stream: result.stream, generateMessageId: () => answerId }),
   });
+}
+
+/**
+ * Lượt hỏi bị kiểm duyệt chặn: lưu câu hỏi (đánh dấu nhóm, để quản trị xem lại) và câu trả lời cố định,
+ * trả về như một câu trả lời bình thường của gia sư. Tự hại: lời động viên kèm đường dây hỗ trợ.
+ */
+async function blockedTurn(
+  userId: string,
+  conversationId: string,
+  isNew: boolean,
+  grade: number,
+  text: string,
+  category: Exclude<ModerationCategory, "safe">,
+): Promise<Response> {
+  const reply = category === "self_harm" ? SELF_HARM_SUPPORT : BLOCKED_MESSAGE;
+  const answerId = generateId();
+  if (isNew) {
+    await db().conversation.create({
+      data: { id: conversationId, userId, grade, title: category === "self_harm" ? "Cần được hỗ trợ" : "Nội dung không phù hợp" },
+    });
+  }
+  const now = Date.now();
+  await db().message.createMany({
+    data: [
+      { conversationId, role: "user", kind: "chat", content: text, meta: { moderation: category }, createdAt: new Date(now) },
+      { id: answerId, conversationId, role: "assistant", kind: "chat", content: reply, meta: { moderated: category }, createdAt: new Date(now + 1) },
+    ],
+  });
+  await db().conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
+
+  const stream = createUIMessageStream({
+    execute: ({ writer }) => {
+      writer.write({ type: "start", messageId: answerId });
+      writer.write({ type: "text-start", id: "t" });
+      writer.write({ type: "text-delta", id: "t", delta: reply });
+      writer.write({ type: "text-end", id: "t" });
+      writer.write({ type: "finish" });
+    },
+  });
+  return createUIMessageStreamResponse({ stream });
 }
 
 /** Đặt tiêu đề ngắn bằng gemma-latency. Lỗi thì giữ tiêu đề tạm (đầu câu hỏi). */

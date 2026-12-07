@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/error-notice";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -152,11 +153,7 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
         </div>
       </fieldset>
 
-      {error && (
-        <p role="alert" className="alert">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNotice message={error} />}
 
       {busy ? (
         <div role="status" className="flex flex-col gap-2">

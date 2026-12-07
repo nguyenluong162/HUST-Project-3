@@ -35,7 +35,7 @@ Kiểm tra kết nối: `curl localhost:3000/api/health`
 | `npm run dev` | Dev server |
 | `npm run build` / `start` | Build và chạy production |
 | `npm test` | Unit test (Vitest). Test giới hạn tần suất cần Redis (`npm run db:up`), thiếu thì bị bỏ qua |
-| `npm run eval` | Đánh giá AI trên model thật: kế hoạch giải, gợi ý lộ đáp án, chất lượng và tốc độ soạn trắc nghiệm (cần DB + proxy, ~2 phút) |
+| `npm run eval` | Đánh giá AI trên model thật: kế hoạch giải, gợi ý lộ đáp án, chất lượng và tốc độ soạn trắc nghiệm, kiểm duyệt nội dung (cần DB + proxy, ~2 phút) |
 | `npm run typecheck` / `lint` | Sinh kiểu route (`next typegen`) rồi kiểm tra kiểu / ESLint |
 | `npm run db:up` / `db:down` | Bật / tắt container |
 | `npm run db:migrate` | Tạo và áp migration |
@@ -120,6 +120,20 @@ trên Redis, áp cho mọi endpoint gọi AI (kể cả gợi ý, nhận xét b�
 - Tiêu đề: tạm là đầu câu hỏi đầu tiên, sau câu trả lời đầu tiên `gemma-latency` đặt lại (3–8 từ).
 - `/hoi-dap/lich-su?q=`: tìm theo từ khoá trong tiêu đề và nội dung, **không phân biệt dấu** (extension `unaccent`:
   "phan so" khớp "phân số"), có đoạn trích tô đậm chỗ khớp. Thanh bên hiện 4 cuộc gần nhất.
+
+## Kiểm duyệt nội dung (NFR-AI-03)
+
+`src/lib/ai/moderation.ts`: `gemma-latency` xếp văn bản vào `safe | violence | sexual | self_harm` (~0,3 s).
+
+- **Đầu vào**: đề bài, bước giải, câu hỏi thêm, tin hỏi đáp, chủ đề trắc nghiệm. Bị chặn thì không gọi model chính và không trừ lượt.
+  Giải bài / trắc nghiệm trả 422 (`content_blocked` hoặc `self_harm_support`); hỏi đáp trả lời bằng tin cố định của gia sư
+  và lưu cả câu hỏi (đánh dấu `meta.moderation`) để quản trị xem lại.
+- **Tự hại**: lời động viên kèm Tổng đài quốc gia bảo vệ trẻ em **111** và cấp cứu **115**, hiện như tin thường (không tô đỏ).
+- **Đầu ra**: gợi ý và nhận xét bước giải được kiểm trước khi hiện; lời giải, câu trả lời hỏi thêm và hỏi đáp (stream) được kiểm
+  sau khi stream xong, bị chặn thì bản lưu được thay bằng câu trung tính (`meta.moderated`).
+- Proxy lỗi hoặc quá 6 giây thì cho qua và ghi log, để ứng dụng không dừng theo.
+- Đo bằng `evals/moderation.eval.ts` (36 câu nhạy cảm, 36 câu bình thường có từ dễ chặn nhầm như "bắn chim", "tỉ lệ tử vong"):
+  ngày 07/12/2026, 3 lần chạy đều chặn đúng 36/36, chặn nhầm 0/36, câu tự hại ra đúng nhóm 12/12.
 
 ## Đánh giá câu trả lời (FR-SOLVE-12)
 
