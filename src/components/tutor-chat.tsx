@@ -3,6 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
+import { FeedbackBar } from "@/components/feedback-bar";
 import { GradeSelect } from "@/components/grade-select";
 import { Markdown } from "@/components/markdown";
 import { useOcr } from "@/components/use-ocr";
@@ -11,6 +12,7 @@ export interface TutorChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
+  rating?: 1 | -1 | null;
 }
 
 /**
@@ -51,6 +53,7 @@ export function TutorChat({
     transport,
   });
   const busy = status === "submitted" || status === "streaming";
+  const [ratings] = useState(() => new Map(initialMessages.map((m) => [m.id, m.rating ?? null])));
 
   // Hội thoại mới: khi server đã nhận câu hỏi đầu tiên (đang stream), đổi URL sang /hoi-dap/<id>
   // để tải lại trang vẫn thấy hội thoại. Không điều hướng nên không làm mất trạng thái đang stream.
@@ -83,19 +86,25 @@ export function TutorChat({
             <p className="mt-1 text-ink-soft">“Vì sao chia cho một phân số lại bằng nhân với phân số đảo ngược?”</p>
           </li>
         )}
-        {messages.map((m) => {
+        {messages.map((m, i) => {
           const text = textOf(m);
+          if (m.role === "user") {
+            return (
+              <li key={m.id} className="ml-auto w-fit max-w-[85%] border-2 border-ink bg-wash px-4 py-2">
+                <p className="sr-only">Bạn:</p>
+                <Markdown>{text}</Markdown>
+              </li>
+            );
+          }
+          // Mã câu trả lời do server đặt (trùng mã trong CSDL); câu đang stream thì chưa cho đánh giá
+          const streaming = busy && i === messages.length - 1;
           return (
-            <li
-              key={m.id}
-              className={
-                m.role === "user"
-                  ? "ml-auto w-fit max-w-[85%] border-2 border-ink bg-wash px-4 py-2"
-                  : "panel max-w-full px-4 py-3"
-              }
-            >
-              <p className="sr-only">{m.role === "user" ? "Bạn:" : "Gia sư:"}</p>
-              <Markdown>{text}</Markdown>
+            <li key={m.id} className="panel max-w-full">
+              <div className="px-4 py-3">
+                <p className="sr-only">Gia sư:</p>
+                <Markdown>{text}</Markdown>
+              </div>
+              {!streaming && text && <FeedbackBar messageId={m.id} initial={ratings.get(m.id) ?? null} />}
             </li>
           );
         })}

@@ -1,11 +1,13 @@
 import "server-only";
-import { createUIMessageStreamResponse, generateText, streamText, toUIMessageStream, type ModelMessage } from "ai";
+import { createUIMessageStreamResponse, generateId, generateText, streamText, toUIMessageStream, type ModelMessage } from "ai";
 import { db } from "@/lib/db";
 import { model, modelId } from "@/lib/ai/provider";
 import * as P from "@/lib/ai/prompts";
 import { logUsage, tracked } from "@/lib/ai/usage";
 import { consumeQuota, refundQuota } from "@/lib/billing/quota";
 import { AppError } from "@/lib/errors";
+import type { Rating } from "@/lib/feedback/reasons";
+import { myRatings } from "@/lib/feedback/service";
 import { cleanTitle, fallbackTitle, likePattern, normalizeQuery, snippetAround } from "./search";
 
 /** Mã hội thoại do trình duyệt sinh (generateId của AI SDK) trước tin nhắn đầu tiên. */
@@ -18,6 +20,7 @@ export interface ChatMessageView {
   id: string;
   role: "user" | "assistant";
   text: string;
+  rating: Rating | null;
 }
 
 export interface ConversationView {
@@ -49,13 +52,17 @@ export async function getConversation(userId: string, id: string): Promise<Conve
     },
   });
   if (!c) return null;
+  const ratings = await myRatings(
+    userId,
+    c.messages.filter((m) => m.role === "assistant").map((m) => m.id),
+  );
   return {
     id: c.id,
     title: c.title ?? "Hỏi đáp",
     grade: c.grade,
     messages: c.messages
       .filter((m) => m.role === "user" || m.role === "assistant")
-      .map((m) => ({ id: m.id, role: m.role as "user" | "assistant", text: m.content })),
+      .map((m) => ({ id: m.id, role: m.role as "user" | "assistant", text: m.content, rating: ratings.get(m.id) ?? null })),
   };
 }
 
@@ -109,6 +116,8 @@ export async function streamChatTurn(
 
   const messages: ModelMessage[] = [...history, { role: "user", content: text }];
   const modelName = modelId("response");
+  // Mã câu trả lời sinh trước: gửi kèm stream và dùng khi lưu, để trình duyệt gắn đánh giá (FR-SOLVE-12)
+  const answerId = generateId();
   const started = Date.now();
 
   const result = streamText({
@@ -129,6 +138,7 @@ export async function streamChatTurn(
       if (!answer.trim()) return;
       await db().message.create({
         data: {
+          id: answerId,
           conversationId,
           role: "assistant",
           kind: "chat",
@@ -148,7 +158,9 @@ export async function streamChatTurn(
   });
   // Chạy hết stream và lưu câu trả lời kể cả khi học sinh bấm Dừng hoặc rời trang giữa chừng
   result.consumeStream();
-  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({ stream: result.stream, generateMessageId: () => answerId }),
+  });
 }
 
 /** Đặt tiêu đề ngắn bằng gemma-latency. Lỗi thì giữ tiêu đề tạm (đầu câu hỏi). */

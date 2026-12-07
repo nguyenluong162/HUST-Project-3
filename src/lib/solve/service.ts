@@ -1,5 +1,5 @@
 import "server-only";
-import { generateText, Output, streamText } from "ai";
+import { generateId, generateText, Output, streamText } from "ai";
 import { db } from "@/lib/db";
 import { model, modelId } from "@/lib/ai/provider";
 import * as P from "@/lib/ai/prompts";
@@ -16,6 +16,8 @@ import { repairDeep } from "@/lib/ai/latex-escapes";
 import { logUsage, tracked } from "@/lib/ai/usage";
 import { consumeQuota, refundQuota, withQuota } from "@/lib/billing/quota";
 import { AppError } from "@/lib/errors";
+import { myRatings } from "@/lib/feedback/service";
+import type { Rating } from "@/lib/feedback/reasons";
 import { answerKey, findLeaks, maskLeaks, mentionsAnswer, type AnswerKey } from "./leak";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -44,6 +46,8 @@ export interface SolveMessageView {
   kind: string;
   content: string;
   meta: Record<string, unknown> | null;
+  /** Đánh giá của học sinh cho tin của gia sư (FR-SOLVE-12); chỉ có khi đọc từ CSDL. */
+  rating?: Rating | null;
 }
 
 export interface SolveSessionView {
@@ -179,7 +183,13 @@ async function guardAgainstLeak<T>(
 export async function getSessionView(userId: string | null, id: string): Promise<SolveSessionView | null> {
   if (!userId) return null;
   const s = await db().solveSession.findFirst({ where: { id, userId }, include: SESSION_INCLUDE });
-  return s ? toView(s) : null;
+  if (!s) return null;
+  const view = toView(s);
+  const ratings = await myRatings(
+    userId,
+    view.messages.filter((m) => m.role === "assistant").map((m) => m.id),
+  );
+  return { ...view, messages: view.messages.map((m) => ({ ...m, rating: ratings.get(m.id) ?? null })) };
 }
 
 /** FR-SOLVE-05, FR-SOLVE-06: phân loại đề rồi lập kế hoạch giải ẩn. Trừ 1 lượt giải bài (hoàn lại nếu lỗi). */
@@ -376,9 +386,10 @@ export async function reviewStep(
   };
 }
 
-function textResponse(stream: ReadableStream<string>) {
+/** Stream văn bản; `messageId` là mã tin nhắn sẽ được lưu, để trình duyệt gắn đánh giá (FR-SOLVE-12). */
+function textResponse(stream: ReadableStream<string>, messageId: string) {
   return new Response(stream.pipeThrough(new TextEncoderStream()), {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Message-Id": messageId },
   });
 }
 
@@ -394,11 +405,13 @@ export async function streamSolution(userId: string, id: string): Promise<Respon
           c.close();
         },
       }),
+      existing.id,
     );
   }
 
   const plan = planOf(s);
   await consumeQuota(userId, "solutions"); // chỉ trừ khi sinh lời giải mới
+  const messageId = generateId();
   const started = Date.now();
   const result = streamText({
     model: model("response"),
@@ -415,7 +428,7 @@ export async function streamSolution(userId: string, id: string): Promise<Respon
       if (!text.trim()) return;
       await db().$transaction([
         db().message.create({
-          data: { solveSessionId: id, role: "assistant", kind: "solution", content: text, model: modelId("response") },
+          data: { id: messageId, solveSessionId: id, role: "assistant", kind: "solution", content: text, model: modelId("response") },
         }),
         db().solveSession.updateMany({ where: { id, status: "open" }, data: { status: "revealed" } }),
       ]);
@@ -423,7 +436,7 @@ export async function streamSolution(userId: string, id: string): Promise<Respon
   });
   // Chạy hết stream và lưu kết quả kể cả khi học sinh tải lại trang giữa chừng
   result.consumeStream();
-  return textResponse(result.textStream);
+  return textResponse(result.textStream, messageId);
 }
 
 /** FR-SOLVE-10: hỏi thêm sau khi đã giải xong hoặc xem lời giải, streaming. */
@@ -441,6 +454,7 @@ export async function streamFollowUp(userId: string, id: string, question: strin
   await consumeQuota(userId, "messages");
   await db().message.create({ data: { solveSessionId: id, role: "user", kind: "question", content: q } });
 
+  const messageId = generateId();
   const started = Date.now();
   const result = streamText({
     model: model("response"),
@@ -456,14 +470,14 @@ export async function streamFollowUp(userId: string, id: string, question: strin
       logUsage({ userId, model: modelId("response"), purpose: "follow-up", usage, latencyMs: Date.now() - started, status: "ok" });
       if (text.trim()) {
         await db().message.create({
-          data: { solveSessionId: id, role: "assistant", kind: "answer", content: text, model: modelId("response") },
+          data: { id: messageId, solveSessionId: id, role: "assistant", kind: "answer", content: text, model: modelId("response") },
         });
       }
     },
   });
   // Chạy hết stream và lưu kết quả kể cả khi học sinh tải lại trang giữa chừng
   result.consumeStream();
-  return textResponse(result.textStream);
+  return textResponse(result.textStream, messageId);
 }
 
 // ---------- Danh sách phiên gần đây (trang chủ) ----------

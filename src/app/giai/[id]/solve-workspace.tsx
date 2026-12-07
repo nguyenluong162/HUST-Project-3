@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FeedbackBar } from "@/components/feedback-bar";
 import { Markdown } from "@/components/markdown";
 import type { SolveMessageView, SolveSessionView } from "@/lib/solve/service";
 
@@ -102,7 +103,9 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
       setConfirmReveal(false);
       const res = await fetch(`/api/solve/${view.id}/solution`, { method: "POST" });
       if (!res.ok) throw new Error(await errorMessage(res));
-      append({ id: `solution-${Date.now()}`, role: "assistant", kind: "solution", content: "", meta: null });
+      // Mã thật của tin nhắn (header X-Message-Id) để gắn đánh giá; thiếu thì dùng mã tạm và ẩn nút đánh giá
+      const id = res.headers.get("X-Message-Id") ?? `tmp-solution-${Date.now()}`;
+      append({ id, role: "assistant", kind: "solution", content: "", meta: null });
       await readTextStream(res, updateLast);
       setView((v) => ({ ...v, status: v.status === "open" ? "revealed" : v.status }));
     });
@@ -118,7 +121,7 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
       setInput("");
       append(
         { id: `q-${Date.now()}`, role: "user", kind: "question", content: question, meta: null },
-        { id: `a-${Date.now()}`, role: "assistant", kind: "answer", content: "", meta: null },
+        { id: res.headers.get("X-Message-Id") ?? `tmp-a-${Date.now()}`, role: "assistant", kind: "answer", content: "", meta: null },
       );
       await readTextStream(res, updateLast);
     });
@@ -155,9 +158,10 @@ export function SolveWorkspace({ initial }: { initial: SolveSessionView }) {
       )}
 
       <ol className="flex flex-col gap-4" aria-live="polite">
-        {view.messages.map((m) => (
+        {view.messages.map((m, i) => (
           <li key={m.id}>
-            <MessageItem message={m} />
+            {/* Tin cuối đang stream thì chưa cho đánh giá */}
+            <MessageItem message={m} canRate={!(busy && i === view.messages.length - 1)} />
           </li>
         ))}
         {pending === "hint" && <Thinking>Đang nghĩ gợi ý…</Thinking>}
@@ -318,15 +322,18 @@ function Thinking({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Khối tin nhắn: ô vuông bên trái mang nhãn, nội dung bên phải. */
-function Block({ cell, label, children }: { cell: React.ReactNode; label: string; children: React.ReactNode }) {
+/** Khối tin nhắn: ô vuông bên trái mang nhãn, nội dung bên phải; hàng chân (đánh giá) trải hết bề ngang. */
+function Block({ cell, label, footer, children }: { cell: React.ReactNode; label: string; footer?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="panel grid grid-cols-[3rem_1fr]">
-      <div>{cell}</div>
-      <div className="min-w-0 border-l-2 border-ink px-3 py-3">
-        <p className="mb-1 text-xs font-bold">{label}</p>
-        {children}
+    <div className="panel">
+      <div className="grid grid-cols-[3rem_1fr]">
+        <div>{cell}</div>
+        <div className="min-w-0 border-l-2 border-ink px-3 py-3">
+          <p className="mb-1 text-xs font-bold">{label}</p>
+          {children}
+        </div>
       </div>
+      {footer}
     </div>
   );
 }
@@ -352,7 +359,11 @@ function VerdictIcon({ kind }: { kind: "check" | "half" | "cross" | "ask" }) {
   );
 }
 
-function MessageItem({ message: m }: { message: SolveMessageView }) {
+function MessageItem({ message: m, canRate }: { message: SolveMessageView; canRate: boolean }) {
+  // Đánh giá câu trả lời của gia sư (FR-SOLVE-12): chỉ khi đã có nội dung và mã thật trong CSDL
+  const footer =
+    canRate && m.content && !m.id.startsWith("tmp-") ? <FeedbackBar messageId={m.id} initial={m.rating ?? null} /> : null;
+
   if (m.role === "user") {
     return (
       <div className="ml-auto w-fit max-w-[85%] border-2 border-ink bg-wash px-4 py-2">
@@ -367,6 +378,7 @@ function MessageItem({ message: m }: { message: SolveMessageView }) {
     return (
       <Block
         label={`Gợi ý ${level}`}
+        footer={footer}
         cell={
           <div aria-hidden className="display flex size-12 items-center justify-center border-b-2 border-ink bg-signal text-2xl text-[#0b1f3a]">
             {level}
@@ -383,6 +395,7 @@ function MessageItem({ message: m }: { message: SolveMessageView }) {
     return (
       <Block
         label={v.label}
+        footer={footer}
         cell={
           <div className={`flex size-12 items-center justify-center border-b-2 border-ink ${v.cell}`}>
             <VerdictIcon kind={v.icon} />
@@ -401,13 +414,17 @@ function MessageItem({ message: m }: { message: SolveMessageView }) {
         <div className="px-3 py-3">
           {m.content ? <Markdown>{m.content}</Markdown> : <p className="text-sm text-ink-soft">Đang trình bày…</p>}
         </div>
+        {footer}
       </section>
     );
   }
 
   return (
-    <div className="panel px-3 py-3">
-      {m.content ? <Markdown>{m.content}</Markdown> : <p className="text-sm text-ink-soft">Đang trả lời…</p>}
+    <div className="panel">
+      <div className="px-3 py-3">
+        {m.content ? <Markdown>{m.content}</Markdown> : <p className="text-sm text-ink-soft">Đang trả lời…</p>}
+      </div>
+      {footer}
     </div>
   );
 }

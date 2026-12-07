@@ -387,8 +387,13 @@ model Feedback {
   targetType String // message | question | solution
   targetId   String
   rating     Int // 1 hữu ích, -1 không hữu ích
+  reason     String? // khi không hữu ích: wrong | leak | unclear | other (src/lib/feedback/reasons.ts)
   comment    String?
   createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@unique([userId, targetType, targetId]) // mỗi người một đánh giá cho mỗi tin; đổi ý thì cập nhật
+  @@index([rating, createdAt]) // trang quản trị: phản hồi tiêu cực mới nhất (FR-ADMIN-04)
 }
 
 model PromptVersion {

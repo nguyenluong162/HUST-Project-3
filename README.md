@@ -121,6 +121,14 @@ trên Redis, áp cho mọi endpoint gọi AI (kể cả gợi ý, nhận xét b�
 - `/hoi-dap/lich-su?q=`: tìm theo từ khoá trong tiêu đề và nội dung, **không phân biệt dấu** (extension `unaccent`:
   "phan so" khớp "phân số"), có đoạn trích tô đậm chỗ khớp. Thanh bên hiện 4 cuộc gần nhất.
 
+## Đánh giá câu trả lời (FR-SOLVE-12)
+
+Mỗi câu trả lời của gia sư (gợi ý, nhận xét bước giải, lời giải, câu trả lời hỏi thêm, hỏi đáp) có hàng "Câu trả lời này có
+giúp bạn không?" với hai nút hữu ích / không hữu ích. "Không hữu ích" mở thêm lý do (sai kiến thức, lộ đáp án, khó hiểu, khác)
+và ghi chú. Bấm lại nút đang chọn thì bỏ đánh giá. Lưu ở bảng `Feedback` (mỗi người một đánh giá cho mỗi tin, đổi ý thì cập nhật),
+`POST /api/feedback`. Câu trả lời dạng stream có mã sinh sẵn ở server (header `X-Message-Id` hoặc `messageId` trong UI stream)
+để trình duyệt gắn đánh giá vào đúng tin trong CSDL. Trang quản trị xem phản hồi tiêu cực ở mục C3.
+
 ## Trắc nghiệm (FR-QUIZ)
 
 `/trac-nghiem`: chọn chủ đề, lớp, độ khó, số câu (5–30), thời gian → soạn đề → làm bài → chấm → xem lời giải → báo câu sai.
