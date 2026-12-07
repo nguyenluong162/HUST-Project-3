@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavIcon, type IconName } from "./nav-icons";
 
-export type NavKey = "solve" | "quiz" | "ask" | "account";
+export type NavKey = "solve" | "quiz" | "ask" | "account" | "admin";
 
 const NAV: { key: NavKey; href: string; label: string; short: string; icon: IconName }[] = [
   { key: "solve", href: "/", label: "Giải bài", short: "Giải bài", icon: "solve" },

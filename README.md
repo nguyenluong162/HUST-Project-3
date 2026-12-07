@@ -157,6 +157,14 @@ và ghi chú. Bấm lại nút đang chọn thì bỏ đánh giá. Lưu ở bả
 `POST /api/quizzes` trả NDJSON tiến trình; đóng trang giữa chừng đề vẫn được soạn xong và lưu.
 Đo bằng `evals/quiz.eval.ts` (4 đề × 10 câu, lớp 5–8): đủ 10 câu, 6–25 giây/đề, kiểm tra chéo 3 lần: 0–1 câu đáng ngờ / 40.
 
+## Quản trị (C1)
+
+`/quan-tri` chỉ dành cho vai trò `admin` (gán bằng `npm run admin -- role <email> admin`). Bảo vệ ba lớp:
+`src/proxy.ts` kiểm tra phiên và vai trò trước khi render và trả **403** (viết lại sang `/khong-co-quyen`);
+trang gọi lại `forbidden()` (`experimental.authInterrupts`); API `/api/admin/*` dùng `requireAdminApi()` (401/403).
+Trang hiện số liệu nhanh (người dùng, phản hồi tiêu cực, câu bị báo sai, câu bị kiểm duyệt chặn, lời gọi AI 24 giờ);
+các mục chi tiết C2–C5 đang làm. Admin thấy mục "Quản trị" ở thanh bên.
+
 ## CI
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy cho mỗi pull request và mỗi lần push lên `main`: typecheck, lint, unit test (có Redis), áp migration lên CSDL trống, kiểm tra `schema.prisma` khớp migration (sửa schema mà quên `npm run db:migrate` thì đỏ), build. CI không gọi model nên không cần bí mật nào. Phiên bản Node lấy từ `.nvmrc`.

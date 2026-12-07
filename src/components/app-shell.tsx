@@ -6,6 +6,7 @@ import { sidebarData } from "@/lib/sidebar";
 import { plainProblem } from "@/lib/solve/plain";
 import type { RecentSessionView } from "@/lib/solve/service";
 import { ShellFrame, type NavKey } from "./shell-frame";
+import { NavIcon } from "./nav-icons";
 import { SidebarGroup } from "./sidebar-group";
 
 /** Khung cho mọi trang của người đã đăng nhập: thanh bên + nội dung trang. */
@@ -155,6 +156,19 @@ async function SidebarBody({ active }: { active: NavKey }) {
           </div>
           {solves.limit !== null && <QuotaMeter used={solves.used} limit={solves.limit} />}
         </div>
+        {user.role === "admin" && (
+          <Link
+            href="/quan-tri"
+            aria-current={active === "admin" ? "page" : undefined}
+            className={`relative flex h-12 items-center gap-2.5 border-t-2 border-rule px-3 text-sm font-semibold ${
+              active === "admin" ? "bg-ink text-paper" : "hover:bg-wash"
+            }`}
+          >
+            {active === "admin" && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-signal" />}
+            <NavIcon name="admin" />
+            Quản trị
+          </Link>
+        )}
         <Link
           href="/tai-khoan"
           aria-current={active === "account" ? "page" : undefined}

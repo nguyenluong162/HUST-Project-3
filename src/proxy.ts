@@ -1,17 +1,36 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
 
 /**
- * Kiểm tra lạc quan: chưa có cookie phiên thì chuyển sang /dang-nhap.
- * Đây không phải kiểm tra bảo mật; mỗi trang và API vẫn tự xác thực phiên.
+ * - Trang thường: kiểm tra lạc quan, chưa có cookie phiên thì chuyển sang /dang-nhap
+ *   (không phải kiểm tra bảo mật; mỗi trang và API vẫn tự xác thực phiên).
+ * - /quan-tri: kiểm tra phiên và vai trò thật trước khi render, để người không phải admin nhận mã 403
+ *   (trang tự kiểm tra lần nữa bằng forbidden(), nhưng lúc đó đã stream nên mã HTTP là 200).
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   if (!getSessionCookie(request)) {
     return NextResponse.redirect(new URL("/dang-nhap", request.url));
+  }
+  if (request.nextUrl.pathname.startsWith("/quan-tri")) {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session) return NextResponse.redirect(new URL("/dang-nhap", request.url));
+    if ((session.user as { role?: string }).role !== "admin") {
+      return NextResponse.rewrite(new URL("/khong-co-quyen", request.url), { status: 403 });
+    }
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/", "/giai/:path*", "/hoi-dap", "/trac-nghiem/:path*", "/bat-dau", "/tai-khoan"],
+  matcher: [
+    "/",
+    "/giai/:path*",
+    "/bai-giai",
+    "/hoi-dap/:path*",
+    "/trac-nghiem/:path*",
+    "/bat-dau",
+    "/tai-khoan",
+    "/quan-tri/:path*",
+  ],
 };

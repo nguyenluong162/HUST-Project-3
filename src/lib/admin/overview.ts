@@ -1,0 +1,47 @@
+import "server-only";
+import { db } from "@/lib/db";
+
+export interface AdminOverview {
+  users: { total: number; new7d: number; premium: number; admins: number };
+  ai: { calls24h: number; errors24h: number; p50LatencyMs: number | null };
+  feedback: { negative7d: number; positive7d: number };
+  reportedQuestions: number;
+  moderation7d: number;
+}
+
+const DAY = 24 * 3600 * 1000;
+
+/** Số liệu nhanh cho trang /quan-tri: mỗi ô dẫn tới mục quản trị chi tiết (C2–C4). */
+export async function adminOverview(now = new Date()): Promise<AdminOverview> {
+  const d1 = new Date(now.getTime() - DAY);
+  const d7 = new Date(now.getTime() - 7 * DAY);
+  const [total, new7d, premium, admins, calls24h, errors24h, latency, negative7d, positive7d, reported, moderated] =
+    await Promise.all([
+      db().user.count(),
+      db().user.count({ where: { createdAt: { gte: d7 } } }),
+      db().subscription.count({
+        where: { plan: "premium", startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+      }),
+      db().user.count({ where: { role: "admin" } }),
+      db().usageLog.count({ where: { createdAt: { gte: d1 } } }),
+      db().usageLog.count({ where: { createdAt: { gte: d1 }, status: "error" } }),
+      db().$queryRaw<{ p50: number | null }[]>`
+        SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY "latencyMs") AS p50
+        FROM "UsageLog" WHERE "createdAt" >= ${d1} AND "status" = 'ok'`,
+      db().feedback.count({ where: { rating: -1, updatedAt: { gte: d7 } } }),
+      db().feedback.count({ where: { rating: 1, updatedAt: { gte: d7 } } }),
+      db().question.count({ where: { reported: true } }),
+      // Câu hỏi bị kiểm duyệt chặn (A2) được lưu với meta.moderation = nhóm
+      db().$queryRaw<{ n: bigint }[]>`
+        SELECT count(*) AS n FROM "Message"
+        WHERE "role" = 'user' AND "createdAt" >= ${d7} AND "meta" ? 'moderation'`,
+    ]);
+  const p50 = latency[0]?.p50;
+  return {
+    users: { total, new7d, premium, admins },
+    ai: { calls24h, errors24h, p50LatencyMs: p50 == null ? null : Math.round(Number(p50)) },
+    feedback: { negative7d, positive7d },
+    reportedQuestions: reported,
+    moderation7d: Number(moderated[0]?.n ?? 0),
+  };
+}
