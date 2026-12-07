@@ -1,0 +1,81 @@
+# CI (NFR-MNT-03): typecheck, lint, unit test, kiểm tra migration và build cho mỗi pull request.
+# Không gọi model: không cần LLM proxy, không dùng bí mật nào.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Kiểm tra
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: giasu
+          POSTGRES_PASSWORD: giasu
+          POSTGRES_DB: giasu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U giasu"
+          --health-interval 5s
+          --health-retries 10
+      # Cho test giới hạn tần suất (src/lib/rate-limit-core.test.ts); thiếu Redis thì test đó bị bỏ qua.
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://giasu:giasu@localhost:5432/giasu
+      REDIS_URL: redis://localhost:6379
+      # Giá trị giả để đọc biến môi trường không lỗi; CI không gọi model.
+      OPENAI_BASE_URL: http://llm-proxy.invalid/v1
+      OPENAI_API_KEY: ci-dummy
+      BETTER_AUTH_SECRET: ci-dummy-secret-at-least-32-characters-long
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Cài thư viện (kèm prisma generate)
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit test
+        run: npm test
+
+      - name: Migration chạy được trên CSDL trống
+        run: npx prisma migrate deploy
+
+      - name: Schema khớp với migration (quên tạo migration thì đỏ)
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Build
+        run: npm run build

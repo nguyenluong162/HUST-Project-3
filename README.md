@@ -34,9 +34,9 @@ Kiểm tra kết nối: `curl localhost:3000/api/health`
 |---|---|
 | `npm run dev` | Dev server |
 | `npm run build` / `start` | Build và chạy production |
-| `npm test` | Unit test (Vitest) |
+| `npm test` | Unit test (Vitest). Test giới hạn tần suất cần Redis (`npm run db:up`), thiếu thì bị bỏ qua |
 | `npm run eval` | Đánh giá AI trên model thật: kế hoạch giải, gợi ý lộ đáp án, chất lượng và tốc độ soạn trắc nghiệm (cần DB + proxy, ~2 phút) |
-| `npm run typecheck` / `lint` | Kiểm tra kiểu / ESLint |
+| `npm run typecheck` / `lint` | Sinh kiểu route (`next typegen`) rồi kiểm tra kiểu / ESLint |
 | `npm run db:up` / `db:down` | Bật / tắt container |
 | `npm run db:migrate` | Tạo và áp migration |
 | `npm run db:studio` | Xem dữ liệu bằng Prisma Studio |
@@ -122,8 +122,12 @@ Gợi ý và nhận xét bước giải không trừ lượt (tối đa 3 gợi 
 `POST /api/quizzes` trả NDJSON tiến trình; đóng trang giữa chừng đề vẫn được soạn xong và lưu.
 Đo bằng `evals/quiz.eval.ts` (4 đề × 10 câu, lớp 5–8): đủ 10 câu, 6–25 giây/đề, kiểm tra chéo 3 lần: 0–1 câu đáng ngờ / 40.
 
+## CI
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy cho mỗi pull request và mỗi lần push lên `main`: typecheck, lint, unit test (có Redis), áp migration lên CSDL trống, kiểm tra `schema.prisma` khớp migration (sửa schema mà quên `npm run db:migrate` thì đỏ), build. CI không gọi model nên không cần bí mật nào. Phiên bản Node lấy từ `.nvmrc`.
+
 ## Lưu ý
 
 - API key của LLM proxy chỉ dùng phía server (`server-only`), không bao giờ gửi xuống trình duyệt.
 - Next.js 16 có nhiều thay đổi so với bản cũ: đọc `node_modules/next/dist/docs/` trước khi viết code (xem `AGENTS.md`).
-- Chưa có: quên mật khẩu, dịch vụ email thật, thanh toán, trang quản trị, danh sách bài đã giải. Xem lộ trình ở SRS mục 9.1.
+- Chưa có: quên mật khẩu, dịch vụ email thật, thanh toán, trang quản trị. Xem lộ trình ở SRS mục 9.1.
