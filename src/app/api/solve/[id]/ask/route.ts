@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { handle, jsonError, readJson } from "@/lib/http";
+import { limitAiCalls } from "@/lib/rate-limit";
 import { requireApiUser } from "@/lib/session";
 import { STEP_MAX_CHARS, streamFollowUp } from "@/lib/solve/service";
 
@@ -14,6 +15,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/solve/[id]/ask"
   if (!body.success) return jsonError(400, "bad_request", "Câu hỏi không hợp lệ.");
   return handle(async () => {
     const user = await requireApiUser();
+    await limitAiCalls(user.id);
     return streamFollowUp(user.id, id, body.data.question);
   });
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { handle, jsonError, readJson } from "@/lib/http";
+import { limitAiCalls } from "@/lib/rate-limit";
 import { requireApiUser } from "@/lib/session";
 import { createSession, PROBLEM_MAX_CHARS } from "@/lib/solve/service";
 
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   if (!body.success) return jsonError(400, "bad_request", "Đề bài không hợp lệ.");
   return handle(async () => {
     const user = await requireApiUser();
+    await limitAiCalls(user.id);
     const view = await createSession(user.id, {
       problemText: body.data.problemText,
       grade: body.data.grade ?? user.profile.grade,

@@ -1,5 +1,7 @@
 import { consentPending } from "@/lib/account/profile";
 import { OCR_MAX_BYTES, ocrImage, sniffImageMime } from "@/lib/ai/ocr";
+import { appErrorResponse } from "@/lib/http";
+import { limitAiCalls, RateLimitError } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/session";
 
 export const maxDuration = 60;
@@ -18,6 +20,13 @@ export async function POST(req: Request) {
   if (!user.profile) return error(403, "onboarding_required", "Bạn cần hoàn thành hồ sơ học tập trước.");
   if (consentPending(user.profile)) {
     return error(403, "consent_required", "Cần bố mẹ đồng ý trước khi gửi ảnh. Bạn vẫn có thể gõ đề bài nhé.");
+  }
+
+  try {
+    await limitAiCalls(user.id);
+  } catch (e) {
+    if (e instanceof RateLimitError) return appErrorResponse(e);
+    throw e;
   }
 
   const form = await req.formData().catch(() => null);

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "@/lib/errors";
 import { handle, jsonError, readJson } from "@/lib/http";
 import { COUNT_OPTIONS, createQuiz } from "@/lib/quiz/service";
+import { limitAiCalls } from "@/lib/rate-limit";
 import { requireApiUser } from "@/lib/session";
 
 export const maxDuration = 300;
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
 
   return handle(async () => {
     const user = await requireApiUser();
+    await limitAiCalls(user.id);
     const encoder = new TextEncoder();
     let open = true;
     const stream = new ReadableStream<Uint8Array>({

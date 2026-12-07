@@ -11,6 +11,7 @@ const schema = z.object({
   MODEL_TOOL: z.string().default("vtllm/gemma-4-26b"),
   MODEL_OCR: z.string().default("vtllm/chandra-ocr-2"),
   DATABASE_URL: z.string().min(1),
+  REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
 });
 
 let cached: z.infer<typeof schema> | undefined;

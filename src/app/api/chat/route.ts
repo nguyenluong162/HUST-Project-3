@@ -11,6 +11,7 @@ import { chatPrompt } from "@/lib/ai/prompts";
 import { logUsage } from "@/lib/ai/usage";
 import { consumeQuota, refundQuota } from "@/lib/billing/quota";
 import { handle, jsonError, readJson } from "@/lib/http";
+import { limitAiCalls } from "@/lib/rate-limit";
 import { requireApiUser } from "@/lib/session";
 
 export const maxDuration = 60;
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
 
   return handle(async () => {
     const user = await requireApiUser();
+    await limitAiCalls(user.id);
     await consumeQuota(user.id, "messages");
     const started = Date.now();
 

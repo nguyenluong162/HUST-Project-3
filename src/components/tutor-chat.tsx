@@ -64,7 +64,7 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
         )}
         {error && (
           <li role="alert" className="alert">
-            Có lỗi khi gọi gia sư. Bạn thử lại nhé.
+            {chatErrorMessage(error)}
           </li>
         )}
       </ol>
@@ -133,4 +133,13 @@ export function TutorChat({ defaultGrade, imageAllowed }: { defaultGrade: number
       </form>
     </div>
   );
+}
+
+/** Lỗi HTTP từ /api/chat có message là body JSON `{ error: { message } }`: hiện câu đó (hết lượt, gửi quá nhanh…). */
+function chatErrorMessage(error: Error): string {
+  try {
+    const msg = JSON.parse(error.message)?.error?.message;
+    if (typeof msg === "string" && msg) return msg;
+  } catch {}
+  return "Có lỗi khi gọi gia sư. Bạn thử lại nhé.";
 }

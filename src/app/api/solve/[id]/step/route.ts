@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { handle, jsonError, readJson } from "@/lib/http";
+import { limitAiCalls } from "@/lib/rate-limit";
 import { requireApiUser } from "@/lib/session";
 import { reviewStep, STEP_MAX_CHARS } from "@/lib/solve/service";
 
@@ -14,6 +15,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/solve/[id]/step
   if (!body.success) return jsonError(400, "bad_request", "Nội dung không hợp lệ.");
   return handle(async () => {
     const user = await requireApiUser();
+    await limitAiCalls(user.id);
     return Response.json(await reviewStep(user.id, id, body.data.text));
   });
 }
