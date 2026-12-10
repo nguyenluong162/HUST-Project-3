@@ -54,6 +54,10 @@ async function Content() {
           <Row label="Độ trễ trung vị" value={o.ai.p50LatencyMs == null ? "–" : `${nf.format(o.ai.p50LatencyMs)} ms`} />
         </Section>
 
+        <Section title="Lỗi máy chủ" href="/quan-tri/loi" hrefLabel="Xem lỗi">
+          <Row label="Trong 24 giờ" value={nf.format(o.serverErrors24h)} alert={o.serverErrors24h > 0} />
+        </Section>
+
         <Section title="Danh mục SGK" soon="C5" note="Danh mục chương/bài Toán 1–12 Kết nối tri thức." />
       </div>
     </>

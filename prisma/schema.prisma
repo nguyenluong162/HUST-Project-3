@@ -467,3 +467,23 @@ model UsageLog {
   @@index([createdAt])
   @@index([userId, createdAt])
 }
+
+/// Lỗi máy chủ (F4): ghi từ instrumentation onRequestError, xem ở /quan-tri/loi, giữ 30 ngày
+model ServerError {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  /// Gom nhóm các lỗi giống nhau: băm của tên lỗi + thông điệp + route
+  fingerprint String
+  name      String
+  message   String
+  stack     String?
+  digest    String?
+  method    String
+  /// Đường dẫn không kèm query string (tránh lưu dữ liệu cá nhân)
+  path      String
+  routePath String
+  routeType String
+
+  @@index([createdAt])
+  @@index([fingerprint, createdAt])
+}
