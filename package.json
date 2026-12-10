@@ -16,6 +16,7 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "eval": "vitest run --config vitest.eval.config.mts --silent=false",
+    "a11y": "node --env-file-if-exists=.env scripts/a11y.mjs",
     "admin": "node --env-file=.env scripts/admin.mjs"
   },
   "dependencies": {
@@ -47,8 +48,10 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "^4.14.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "playwright-core": "^1.65.2",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

@@ -181,7 +181,8 @@ function Table(props: { title: string; head: string; rows: (UsageStats & { key: 
       {rows.length === 0 ? (
         <p className="px-3 py-3 text-sm text-ink-soft">Chưa có lời gọi nào.</p>
       ) : (
-        <div className="overflow-x-auto">
+        // Cuộn ngang trên điện thoại: cho phép focus bằng bàn phím để cuộn được (WCAG 2.1.1)
+        <div className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal" tabIndex={0} role="region" aria-label={title}>
           <table className="w-full text-sm">
             <thead className="border-b-2 border-rule text-xs text-ink-soft">
               <tr>
