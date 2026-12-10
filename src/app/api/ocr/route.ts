@@ -1,5 +1,7 @@
 import { consentPending } from "@/lib/account/profile";
 import { OCR_MAX_BYTES, ocrImage, sniffImageMime } from "@/lib/ai/ocr";
+import { modelId } from "@/lib/ai/provider";
+import { tracked } from "@/lib/ai/usage";
 import { appErrorResponse } from "@/lib/http";
 import { limitAiCalls, RateLimitError } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/session";
@@ -18,6 +20,7 @@ export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return error(401, "unauthenticated", "Bạn cần đăng nhập.");
   if (!user.profile) return error(403, "onboarding_required", "Bạn cần hoàn thành hồ sơ học tập trước.");
+  if (!user.termsAccepted) return error(403, "terms_required", "Bạn cần đồng ý điều khoản sử dụng trước.");
   if (consentPending(user.profile)) {
     return error(403, "consent_required", "Cần bố mẹ đồng ý trước khi gửi ảnh. Bạn vẫn có thể gõ đề bài nhé.");
   }
@@ -45,11 +48,13 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await ocrImage(bytes, mime);
-    if (!result.markdown) {
+    const { html, markdown, blocks, latencyMs } = await tracked({ userId: user.id, model: modelId("ocr"), purpose: "ocr" }, () =>
+      ocrImage(bytes, mime),
+    );
+    if (!markdown) {
       return error(422, "no_text", "Không đọc được chữ trong ảnh. Hãy chụp lại rõ hơn hoặc gõ đề.");
     }
-    return Response.json(result);
+    return Response.json({ html, markdown, blocks, latencyMs });
   } catch (e) {
     console.error("[ocr]", e);
     return error(502, "ocr_failed", "Không đọc được ảnh lúc này, vui lòng thử lại.");

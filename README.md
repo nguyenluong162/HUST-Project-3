@@ -168,7 +168,7 @@ và ghi chú. Bấm lại nút đang chọn thì bỏ đánh giá. Lưu ở bả
 `src/proxy.ts` kiểm tra phiên và vai trò trước khi render và trả **403** (viết lại sang `/khong-co-quyen`);
 trang gọi lại `forbidden()` (`experimental.authInterrupts`); API `/api/admin/*` dùng `requireAdminApi()` (401/403).
 Trang hiện số liệu nhanh (người dùng, phản hồi tiêu cực, câu bị báo sai, câu bị kiểm duyệt chặn, lời gọi AI 24 giờ);
-các mục C4–C5 đang làm. Admin thấy mục "Quản trị" ở thanh bên.
+mục C5 đang làm. Admin thấy mục "Quản trị" ở thanh bên.
 
 ### Người dùng (C2, FR-ADMIN-01)
 
@@ -193,6 +193,13 @@ Trang chi tiết: thông tin, hồ sơ, đồng ý của phụ huynh, hoạt đ�
   không ra lại trong đề mới cùng lớp (bộ lọc trùng đề loại mọi câu đã gỡ). Gỡ, sửa, khôi phục đều chấm lại các bài
   đã nộp. Học sinh báo lại câu đã xử lý thì câu quay về "Chờ xem".
 - **Bị kiểm duyệt chặn:** câu hỏi bị chặn ở A2, theo nhóm; chỉ xem.
+
+### Sử dụng AI (C4, FR-ADMIN-03)
+
+`/quan-tri/su-dung`: số lời gọi, lỗi, token vào/ra, độ trễ trung vị và p95 (lời gọi thành công) từ bảng `UsageLog`,
+chia theo ngày (giờ Việt Nam), model, mục đích, và 20 người dùng gọi nhiều nhất. Lọc theo khoảng ngày (tối đa 92 ngày,
+mặc định 7 ngày), model, mục đích, email người dùng: `?tu=&den=&model=&muc-dich=&nguoi-dung=`. Tỉ lệ lỗi ≥ 5% (từ 10 lời
+gọi) tô đỏ. Mọi lời gọi AI đều được ghi, kể cả OCR (`purpose = "ocr"`).
 
 ## CI
 

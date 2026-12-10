@@ -48,7 +48,7 @@ async function Content() {
           <Row label="Câu hỏi bị kiểm duyệt chặn (7 ngày)" value={nf.format(o.moderation7d)} alert={o.moderation7d > 0} />
         </Section>
 
-        <Section title="AI trong 24 giờ" soon="C4">
+        <Section title="AI trong 24 giờ" href="/quan-tri/su-dung" hrefLabel="Xem log sử dụng">
           <Row label="Số lời gọi" value={nf.format(o.ai.calls24h)} />
           <Row label="Tỉ lệ lỗi" value={`${errRate.toFixed(1)}%`} alert={errRate >= 5} />
           <Row label="Độ trễ trung vị" value={o.ai.p50LatencyMs == null ? "–" : `${nf.format(o.ai.p50LatencyMs)} ms`} />

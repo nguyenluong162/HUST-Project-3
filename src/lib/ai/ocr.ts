@@ -22,6 +22,7 @@ export interface OcrResult {
   markdown: string;
   blocks: ReturnType<typeof parseOcrHtml>;
   latencyMs: number;
+  usage?: { inputTokens?: number; outputTokens?: number };
 }
 
 /** Gọi Chandra OCR qua LLM proxy. */
@@ -55,7 +56,10 @@ export async function ocrImage(bytes: Uint8Array, mime: string, signal?: AbortSi
   if (!res.ok) {
     throw new Error(`OCR thất bại: HTTP ${res.status}`);
   }
-  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const data = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  };
   const html = data.choices?.[0]?.message?.content ?? "";
 
   return {
@@ -63,5 +67,6 @@ export async function ocrImage(bytes: Uint8Array, mime: string, signal?: AbortSi
     markdown: ocrHtmlToMarkdown(html),
     blocks: parseOcrHtml(html),
     latencyMs: Date.now() - started,
+    usage: { inputTokens: data.usage?.prompt_tokens, outputTokens: data.usage?.completion_tokens },
   };
 }
