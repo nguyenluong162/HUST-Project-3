@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  output: "standalone", // image Docker gọn: chỉ chép file cần chạy (F2, xem Dockerfile)
   cacheComponents: true,
   experimental: {
     authInterrupts: true, // forbidden() cho trang quản trị (C1)

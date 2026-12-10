@@ -1,0 +1,17 @@
+# Bí mật truyền lúc chạy (deploy/.env.production), không đóng vào image
+.env
+.env.*
+!.env.example
+deploy/.env*
+node_modules
+.next
+.git
+.github
+.impeccable
+docs
+evals
+coverage
+*.md
+!README.md
+tsconfig.tsbuildinfo
+.DS_Store

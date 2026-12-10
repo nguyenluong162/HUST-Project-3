@@ -36,6 +36,8 @@ Kiểm tra kết nối: `curl localhost:3000/api/health`
 | `npm run build` / `start` | Build và chạy production |
 | `npm test` | Unit test (Vitest). Test giới hạn tần suất cần Redis (`npm run db:up`), thiếu thì bị bỏ qua |
 | `npm run eval` | Đánh giá AI trên model thật: kế hoạch giải, gợi ý lộ đáp án, chất lượng và tốc độ soạn trắc nghiệm, kiểm duyệt nội dung (cần DB + proxy, ~2 phút) |
+| `npm run eval -- evals/young.eval.ts` | Chỉ chạy bộ lớp 1–4 (E2): đáp án đúng, câu ngắn, không dùng ký hiệu chưa học |
+| `npm run a11y` | Quét WCAG 2.1 A/AA bằng axe trên mọi trang, sáng/tối, desktop/điện thoại (cần dev server; đặt `A11Y_EMAIL`/`A11Y_PASSWORD` của một admin để quét cả trang cần đăng nhập) |
 | `npm run typecheck` / `lint` | Sinh kiểu route (`next typegen`) rồi kiểm tra kiểu / ESLint |
 | `npm run db:up` / `db:down` | Bật / tắt container |
 | `npm run db:migrate` | Tạo và áp migration |
@@ -194,6 +196,13 @@ Trang chi tiết: thông tin, hồ sơ, đồng ý của phụ huynh, hoạt đ�
   đã nộp. Học sinh báo lại câu đã xử lý thì câu quay về "Chờ xem".
 - **Bị kiểm duyệt chặn:** câu hỏi bị chặn ở A2, theo nhóm; chỉ xem.
 
+### Lỗi máy chủ (F4)
+
+`src/instrumentation.ts` ghi mọi lỗi chưa xử lý ở trang, API, server action vào bảng `ServerError` (đường dẫn bỏ query
+string, giữ 30 ngày), xem ở `/quan-tri/loi`, gom theo loại. Có `ALERT_WEBHOOK_URL` (Slack, Google Chat, Discord) thì
+gửi cảnh báo: mỗi loại lỗi tối đa 1 lần / 10 phút, và khi tỉ lệ lỗi AI trong 15 phút ≥ 20% (từ 20 lời gọi; kiểm tra mỗi
+5 phút, chỉ ở production). Muốn dùng Sentry thì thêm vào `onRequestError` khi đã có tài khoản.
+
 ### Sử dụng AI (C4, FR-ADMIN-03)
 
 `/quan-tri/su-dung`: số lời gọi, lỗi, token vào/ra, độ trễ trung vị và p95 (lời gọi thành công) từ bảng `UsageLog`,
@@ -204,6 +213,33 @@ gọi) tô đỏ. Mọi lời gọi AI đều được ghi, kể cả OCR (`purp
 ## CI
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy cho mỗi pull request và mỗi lần push lên `main`: typecheck, lint, unit test (có Redis), áp migration lên CSDL trống, kiểm tra `schema.prisma` khớp migration (sửa schema mà quên `npm run db:migrate` thì đỏ), build. CI không gọi model nên không cần bí mật nào. Phiên bản Node lấy từ `.nvmrc`.
+
+## Triển khai production (F2, F3)
+
+Một máy chủ Linux có Docker, đã nối VPN tới LLM proxy ở tầng hệ điều hành (WireGuard trên host; container đi ra qua
+định tuyến của host). Tên miền trỏ về máy chủ, mở cổng 80/443.
+
+```bash
+cp deploy/env.production.example deploy/.env.production   # điền bí mật, không commit
+./deploy/deploy.sh                                          # build, migration, khởi động lại, kiểm tra sức khoẻ
+```
+
+- `Dockerfile`: target `app` (Next standalone, ~85 MB nén, chạy bằng user `node`, healthcheck `/api/health/live`) và
+  target `migrate` (`prisma migrate deploy`). Compose chạy `migrate` trước, app chỉ lên khi migration thành công.
+- `deploy/docker-compose.prod.yml`: app, migrate, Postgres, Redis, Caddy (HTTPS Let's Encrypt tự động, không gom bộ đệm
+  để stream câu trả lời AI), backup.
+- `/api/health/live` chỉ kiểm tra server còn sống; `/api/health` kiểm tra cả LLM proxy và CSDL (deploy.sh in kết quả).
+
+**Sao lưu (F3, NFR-REL-03):** service `backup` chạy `deploy/backup.sh loop`: `pg_dump` mỗi ngày lúc `BACKUP_AT`
+(mặc định 02:30 giờ Việt Nam) vào `BACKUP_HOST_DIR`, giữ 14 ngày. Nên đồng bộ thư mục này ra ngoài máy chủ.
+
+```bash
+docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production exec backup sh /usr/local/bin/backup.sh now
+docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production exec backup sh /usr/local/bin/backup.sh verify > bien-ban-khoi-phuc.md
+```
+
+`verify` khôi phục bản mới nhất vào một CSDL tạm, đối chiếu số dòng các bảng chính, in biên bản Markdown rồi xoá CSDL tạm.
+Khôi phục thật: dừng app, `pg_restore --clean --no-owner -d giasu <file>`, bật lại app.
 
 ## Email (B1)
 
@@ -230,4 +266,4 @@ Gửi qua SMTP chuẩn (nodemailer), nên đổi nhà cung cấp (Amazon SES, Re
 
 - API key của LLM proxy chỉ dùng phía server (`server-only`), không bao giờ gửi xuống trình duyệt.
 - Next.js 16 có nhiều thay đổi so với bản cũ: đọc `node_modules/next/dist/docs/` trước khi viết code (xem `AGENTS.md`).
-- Chưa có: quên mật khẩu, xác thực email khi đăng ký, thanh toán. Xem lộ trình ở SRS mục 9.1.
+- Chưa có: quên mật khẩu, xác thực email khi đăng ký, xoá tài khoản tự phục vụ, thanh toán. Xem lộ trình ở SRS mục 9.1.
