@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { TermsCheckbox } from "@/components/terms-checkbox";
 import { authClient } from "@/lib/auth-client";
 
 const ERRORS: Record<string, string> = {
@@ -12,6 +13,7 @@ const ERRORS: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Mật khẩu cần ít nhất 8 ký tự.",
   PASSWORD_TOO_LONG: "Mật khẩu quá dài.",
   INVALID_EMAIL: "Email không hợp lệ.",
+  TERMS_REQUIRED: "Bạn cần đồng ý điều khoản để tạo tài khoản.",
   ACCOUNT_LOCKED: "Tài khoản này đã bị khoá. Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.",
 };
 
@@ -27,6 +29,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: "sign-in" | "sign-up";
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const signUp = mode === "sign-up";
 
   async function submit(e: React.FormEvent) {
@@ -34,7 +37,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: "sign-in" | "sign-up";
     setBusy(true);
     setError("");
     const { error } = signUp
-      ? await authClient.signUp.email({ email, password, name: "" })
+      ? await authClient.signUp.email({ email, password, name: "", acceptTerms } as Parameters<typeof authClient.signUp.email>[0])
       : await authClient.signIn.email({ email, password });
     if (error) {
       setError(message(error));
@@ -72,6 +75,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: "sign-in" | "sign-up";
           />
           {signUp && <span className="text-xs text-ink-soft">Ít nhất 8 ký tự.</span>}
         </label>
+        {signUp && <TermsCheckbox checked={acceptTerms} onChange={setAcceptTerms} />}
         {error && (
           <p role="alert" className="alert">
             {error}

@@ -25,6 +25,7 @@ async function Form() {
   return (
     <ProfileForm
       currentYear={currentVnYear()}
+      needTerms={!user.termsAccepted}
       initial={{
         name: user.name,
         grade: profile?.grade ?? 6,

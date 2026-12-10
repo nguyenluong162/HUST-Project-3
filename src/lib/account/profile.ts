@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { requestParentConsent } from "./consent";
 import { isValidBirthYear, needsParentConsent } from "./consent-rules";
+import { TERMS_VERSION } from "./terms";
 
 export const GOALS = {
   "theo-kip-lop": "Theo kịp bài trên lớp",
@@ -20,6 +21,8 @@ export const profileInput = z.object({
   goal: z.enum(Object.keys(GOALS) as [keyof typeof GOALS, ...(keyof typeof GOALS)[]]),
   addressForm: z.enum(["minh-ban", "thay-em"]),
   parentEmail: z.union([z.literal(""), z.email("Email phụ huynh không hợp lệ.")]).optional(),
+  /** Ô "Tôi đồng ý điều khoản" (A3); chỉ có trên form khi người dùng chưa đồng ý bản hiện hành */
+  acceptTerms: z.literal("on").optional(),
 });
 export type ProfileInput = z.infer<typeof profileInput>;
 
@@ -28,7 +31,10 @@ export function currentVnYear(now = new Date()) {
 }
 
 /** Lưu hồ sơ học tập (FR-AUTH-02). Học sinh dưới 16 tuổi: bắt buộc email phụ huynh, gửi email xin đồng ý. */
-export async function saveProfile(userId: string, userEmail: string, input: ProfileInput) {
+export async function saveProfile(userId: string, userEmail: string, input: ProfileInput, termsAccepted: boolean) {
+  if (!termsAccepted && input.acceptTerms !== "on") {
+    throw new AppError("terms_required", 400, "Bạn cần đồng ý điều khoản sử dụng và chính sách quyền riêng tư.");
+  }
   const year = currentVnYear();
   if (!isValidBirthYear(input.birthYear, year)) {
     throw new AppError("bad_birth_year", 400, "Năm sinh không hợp lệ.");
@@ -46,7 +52,10 @@ export async function saveProfile(userId: string, userEmail: string, input: Prof
   const parentChanged = before?.parentEmail !== parentEmail;
 
   await db().$transaction([
-    db().user.update({ where: { id: userId }, data: { name: input.name } }),
+    db().user.update({
+      where: { id: userId },
+      data: { name: input.name, ...(termsAccepted ? {} : { termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION }) },
+    }),
     db().profile.upsert({
       where: { userId },
       create: {

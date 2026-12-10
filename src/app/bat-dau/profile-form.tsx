@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { saveProfileAction, type ActionState } from "@/app/actions/account";
+import { TermsCheckbox } from "@/components/terms-checkbox";
 import { needsParentConsent } from "@/lib/account/consent-rules";
 
 const GOALS: [string, string][] = [
@@ -23,7 +24,16 @@ export interface ProfileFormValues {
 
 const field = "field";
 
-export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValues; currentYear: number }) {
+export function ProfileForm({
+  initial,
+  currentYear,
+  needTerms,
+}: {
+  initial: ProfileFormValues;
+  currentYear: number;
+  /** Chưa đồng ý bản điều khoản hiện hành (đăng nhập Google, hoặc điều khoản vừa đổi) */
+  needTerms: boolean;
+}) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveProfileAction, {});
   // Ô nhập có kiểm soát: React 19 đặt lại ô không kiểm soát sau mỗi lần action chạy,
   // nên khi server báo lỗi học sinh sẽ mất dữ liệu vừa nhập.
@@ -33,6 +43,7 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
   const [goal, setGoal] = useState(initial.goal);
   const [addressForm, setAddressForm] = useState(initial.addressForm);
   const [parentEmail, setParentEmail] = useState(initial.parentEmail);
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const minor = /^\d{4}$/.test(birthYear) && needsParentConsent(Number(birthYear), currentYear);
 
   return (
@@ -112,6 +123,8 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
       ) : (
         <input type="hidden" name="parentEmail" value="" />
       )}
+
+      {needTerms && <TermsCheckbox checked={acceptTerms} onChange={setAcceptTerms} />}
 
       {state.error && (
         <p role="alert" className="alert">

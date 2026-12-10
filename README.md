@@ -99,6 +99,10 @@ Kế hoạch giải không bao giờ được gửi xuống trình duyệt; đá
 - **Dưới 16 tuổi** (tính thận trọng theo năm sinh: năm nay − năm sinh ≤ 16): bắt buộc email phụ huynh; hệ thống gửi link
   xác nhận (hiệu lực 7 ngày). Trong lúc chờ học sinh vẫn gõ đề để học, nhưng **chưa gửi ảnh** được.
 - **Email** (B1): xem mục Email bên dưới.
+- **Đồng ý điều khoản** (A3, NFR-SEC-07): đăng ký bằng email phải tick ô đồng ý `/dieu-khoan` và `/quyen-rieng-tu`
+  (Better Auth trả `TERMS_REQUIRED` nếu thiếu); đăng nhập Google thì tick ở `/bat-dau`. Lưu `User.termsAcceptedAt` và
+  `termsVersion`. Đổi văn bản thì tăng `TERMS_VERSION` trong `src/lib/account/terms.ts`: người đã đồng ý bản cũ bị đưa
+  về `/bat-dau` để đồng ý lại (API trả 403 `terms_required`). Văn bản đang là bản nháp chờ pháp lý duyệt (D3, `TERMS_DRAFT`).
 - **Hạn mức theo ngày (giờ Việt Nam)**, xem `src/lib/billing/plans.ts`. Trừ lượt nguyên tử trong Postgres; AI lỗi thì hoàn lượt.
 
 | Lượt bị trừ | Khi nào |

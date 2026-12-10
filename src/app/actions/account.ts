@@ -21,7 +21,7 @@ export async function saveProfileAction(_prev: ActionState, form: FormData): Pro
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Thông tin chưa hợp lệ." };
 
   try {
-    await saveProfile(user.id, user.email, parsed.data);
+    await saveProfile(user.id, user.email, parsed.data, user.termsAccepted);
   } catch (e) {
     if (e instanceof AppError) return { error: e.message };
     throw e;

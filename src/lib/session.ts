@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { hasAcceptedTerms } from "@/lib/account/terms";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -13,6 +14,8 @@ export interface CurrentUser {
   email: string;
   name: string;
   role: "student" | "parent" | "admin";
+  /** Đã đồng ý bản điều khoản hiện hành (A3) */
+  termsAccepted: boolean;
   profile: {
     grade: number;
     birthYear: number | null;
@@ -28,7 +31,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!session) return null;
   const user = await db().user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, name: true, role: true, profile: true, lockedAt: true },
+    select: { id: true, email: true, name: true, role: true, profile: true, lockedAt: true, termsVersion: true },
   });
   // Bị khoá: coi như chưa đăng nhập (phiên đã bị xoá khi khoá; đây là lớp chặn thứ hai)
   if (!user || user.lockedAt) return null;
@@ -37,6 +40,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     email: user.email,
     name: user.name,
     role: user.role,
+    termsAccepted: hasAcceptedTerms(user.termsVersion),
     profile: user.profile && {
       grade: user.profile.grade,
       birthYear: user.profile.birthYear,
@@ -47,11 +51,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   };
 });
 
-/** Dùng trong trang: chưa đăng nhập → /dang-nhap; chưa có hồ sơ → /bat-dau. */
+/** Dùng trong trang: chưa đăng nhập → /dang-nhap; chưa có hồ sơ hoặc chưa đồng ý điều khoản → /bat-dau. */
 export async function requirePageUser(opts: { allowNoProfile?: boolean } = {}) {
   const user = await getCurrentUser();
   if (!user) redirect("/dang-nhap");
-  if (!user.profile && !opts.allowNoProfile) redirect("/bat-dau");
+  if ((!user.profile || !user.termsAccepted) && !opts.allowNoProfile) redirect("/bat-dau");
   return user;
 }
 
@@ -60,5 +64,6 @@ export async function requireApiUser(): Promise<CurrentUser & { profile: NonNull
   const user = await getCurrentUser();
   if (!user) throw new AuthError("unauthenticated", 401, "Bạn cần đăng nhập.");
   if (!user.profile) throw new AuthError("onboarding_required", 403, "Bạn cần hoàn thành hồ sơ học tập trước.");
+  if (!user.termsAccepted) throw new AuthError("terms_required", 403, "Bạn cần đồng ý điều khoản sử dụng trước.");
   return user as CurrentUser & { profile: NonNullable<CurrentUser["profile"]> };
 }
