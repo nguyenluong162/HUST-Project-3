@@ -41,10 +41,10 @@ async function Content() {
           <Row label="Đang bị khoá" value={nf.format(o.users.locked)} />
         </Section>
 
-        <Section title="Phản hồi cần xem" soon="C3">
-          <Row label="Đánh giá không hữu ích (7 ngày)" value={nf.format(o.feedback.negative7d)} alert={o.feedback.negative7d > 0} />
+        <Section title="Phản hồi cần xem" href="/quan-tri/phan-hoi" hrefLabel="Xem phản hồi">
+          <Row label="Đánh giá không hữu ích chờ xem" value={nf.format(o.feedback.negativePending)} alert={o.feedback.negativePending > 0} />
           <Row label="Đánh giá hữu ích (7 ngày)" value={nf.format(o.feedback.positive7d)} />
-          <Row label="Câu trắc nghiệm bị báo sai" value={nf.format(o.reportedQuestions)} alert={o.reportedQuestions > 0} />
+          <Row label="Câu trắc nghiệm bị báo sai chờ xem" value={nf.format(o.reportedQuestions)} alert={o.reportedQuestions > 0} />
           <Row label="Câu hỏi bị kiểm duyệt chặn (7 ngày)" value={nf.format(o.moderation7d)} alert={o.moderation7d > 0} />
         </Section>
 

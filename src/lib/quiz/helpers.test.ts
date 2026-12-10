@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dedupe, isWellFormed, scoreAttempt, shuffleOptions, stemKey, stripOptionLabel, type QuizItem } from "./helpers";
+import { dedupe, expandAnswers, isWellFormed, scoreAttempt, shuffleOptions, stemKey, stripOptionLabel, type QuizItem } from "./helpers";
 
 const q = (over: Partial<QuizItem> = {}): QuizItem => ({
   stem: "Tính $\\frac{1}{2} + \\frac{1}{3}$",
@@ -58,5 +58,23 @@ describe("scoreAttempt", () => {
   it("chấm thang 10, bỏ trống tính sai", () => {
     expect(scoreAttempt([0, 1, -1, 3], [0, 1, 2, 2])).toEqual({ correct: 2, total: 4, score: 5 });
     expect(scoreAttempt([1, 2, 0], [1, 2, 1])).toEqual({ correct: 2, total: 3, score: 6.7 });
+  });
+
+  it("câu đã gỡ không tính vào tổng lẫn số câu đúng", () => {
+    expect(scoreAttempt([0, 1, 2], [0, 1, 2], [false, true, false])).toEqual({ correct: 2, total: 2, score: 10 });
+    expect(scoreAttempt([0, 3, 2], [0, 1, 1], [false, false, true])).toEqual({ correct: 1, total: 2, score: 5 });
+    expect(scoreAttempt([0], [0], [true])).toEqual({ correct: 0, total: 0, score: 0 });
+  });
+});
+
+describe("expandAnswers", () => {
+  it("điền -1 vào vị trí câu đã gỡ", () => {
+    expect(expandAnswers([2, 3], [false, true, false])).toEqual([2, -1, 3]);
+    expect(expandAnswers([1, 0, 2], [false, false, false])).toEqual([1, 0, 2]);
+  });
+
+  it("sai số lượng thì null", () => {
+    expect(expandAnswers([1, 2, 3], [false, true, false])).toBeNull();
+    expect(expandAnswers([1], [false, false])).toBeNull();
   });
 });

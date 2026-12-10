@@ -36,38 +36,40 @@ enum MessageRole {
 // ---------- Tài khoản ----------
 
 model User {
-  id            String   @id @default(cuid())
-  name          String   @default("")
-  email         String   @unique
-  emailVerified Boolean  @default(false)
+  id            String    @id @default(cuid())
+  name          String    @default("")
+  email         String    @unique
+  emailVerified Boolean   @default(false)
   image         String?
-  role          Role     @default(student)
+  role          Role      @default(student)
   /// Bị admin khoá (C2): không đăng nhập được, mọi phiên bị xoá
   lockedAt      DateTime?
   lockReason    String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @default(now()) @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
 
   // Better Auth
   sessions Session[]
   accounts Account[]
 
-  profile        Profile?
-  parentConsents ParentConsent[]
-  subscriptions  Subscription[]
-  quotas         DailyQuota[]
-  solveSessions  SolveSession[]
-  conversations  Conversation[]
-  attachments    Attachment[]
-  quizzes        Quiz[]
-  attempts       QuizAttempt[]
-  decks          Deck[]
-  documents      Document[]
-  mastery        TopicMastery[]
-  feedback       Feedback[]
-  usage          UsageLog[]
-  adminActions   AdminAction[] @relation("AdminActionBy")
-  adminTargeted  AdminAction[] @relation("AdminActionOn")
+  profile         Profile?
+  parentConsents  ParentConsent[]
+  subscriptions   Subscription[]
+  quotas          DailyQuota[]
+  solveSessions   SolveSession[]
+  conversations   Conversation[]
+  attachments     Attachment[]
+  quizzes         Quiz[]
+  attempts        QuizAttempt[]
+  decks           Deck[]
+  documents       Document[]
+  mastery         TopicMastery[]
+  feedback        Feedback[]
+  usage           UsageLog[]
+  adminActions    AdminAction[]   @relation("AdminActionBy")
+  adminTargeted   AdminAction[]   @relation("AdminActionOn")
+  questionReviews Question[]      @relation("QuestionReviews")
+  feedbackReviews Feedback[]      @relation("FeedbackReviews")
 }
 
 /// Nhật ký thao tác quản trị trên người dùng (C2): khoá, mở khoá, đổi gói, đổi vai trò
@@ -324,6 +326,14 @@ model Question {
   reported     Boolean          @default(false)
   reportReason String?
   position     Int
+  /// Admin xử lý câu bị báo sai (C3): hidden (gỡ khỏi đề, không tính điểm, không ra lại) | fixed (đã sửa) | dismissed (câu đúng)
+  reviewStatus String?
+  hiddenAt     DateTime?
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewedBy   User?            @relation("QuestionReviews", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([reported, reviewStatus])
 }
 
 model QuizAttempt {
@@ -409,16 +419,20 @@ model TopicMastery {
 }
 
 model Feedback {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  targetType String // message | question | solution
-  targetId   String
-  rating     Int // 1 hữu ích, -1 không hữu ích
-  reason     String? // khi không hữu ích: wrong | leak | unclear | other (src/lib/feedback/reasons.ts)
-  comment    String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType   String // message | question | solution
+  targetId     String
+  rating       Int // 1 hữu ích, -1 không hữu ích
+  reason       String? // khi không hữu ích: wrong | leak | unclear | other (src/lib/feedback/reasons.ts)
+  comment      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+  /// Admin đã xem phản hồi tiêu cực này (C3)
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewedBy   User?     @relation("FeedbackReviews", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@unique([userId, targetType, targetId]) // mỗi người một đánh giá cho mỗi tin; đổi ý thì cập nhật
   @@index([rating, createdAt]) // trang quản trị: phản hồi tiêu cực mới nhất (FR-ADMIN-04)

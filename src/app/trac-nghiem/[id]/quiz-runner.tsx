@@ -224,13 +224,16 @@ function Result({ result, onRetry }: { result: QuizResultView; onRetry: () => vo
       <ol className="flex flex-col gap-6">
         {result.items.map((q, qi) => {
           const right = q.chosen === q.answerIndex;
+          // Câu admin đã gỡ vì sai: vẫn hiện để đối chiếu, không tô đúng/sai, không tính điểm
+          const status = q.removed ? "Đã gỡ" : right ? "Đúng" : q.chosen < 0 ? "Bỏ trống" : "Sai";
+          const statusBg = q.removed ? "bg-ink-soft" : right ? "bg-ok" : "bg-bad";
           return (
             <li key={q.id} className="flex flex-col gap-2">
               <div className="panel">
               <div className="grid grid-cols-[3rem_1fr] border-b-2 border-ink">
-                <span className={`display flex flex-col items-center justify-start pt-2.5 text-xl text-paper ${right ? "bg-ok" : "bg-bad"}`}>
+                <span className={`display flex flex-col items-center justify-start pt-2.5 text-xl text-paper ${statusBg}`}>
                   {qi + 1}
-                  <span className="mt-1 font-sans text-[0.625rem] font-bold">{right ? "Đúng" : q.chosen < 0 ? "Bỏ trống" : "Sai"}</span>
+                  <span className="mt-1 font-sans text-[0.625rem] font-bold">{status}</span>
                 </span>
                 <div className="min-w-0 border-l-2 border-ink px-3 py-3">
                   <Markdown>{q.stem}</Markdown>
@@ -238,8 +241,9 @@ function Result({ result, onRetry }: { result: QuizResultView; onRetry: () => vo
               </div>
               <div className="grid">
                 {q.options.map((o, oi) => {
-                  const isKey = oi === q.answerIndex;
-                  const isWrongPick = oi === q.chosen && !isKey;
+                  // Câu đã gỡ: đáp án cũ có thể sai, không tô
+                  const isKey = !q.removed && oi === q.answerIndex;
+                  const isWrongPick = !q.removed && oi === q.chosen && !isKey;
                   return (
                     <div
                       key={oi}
@@ -268,7 +272,11 @@ function Result({ result, onRetry }: { result: QuizResultView; onRetry: () => vo
                 <Markdown>{q.explanation}</Markdown>
               </div>
               </div>
-              <ReportButton questionId={q.id} initiallyReported={q.reported} />
+              {q.removed ? (
+                <p className="text-xs text-ink-soft">Câu này đã được gỡ vì có lỗi, không tính vào điểm.</p>
+              ) : (
+                <ReportButton questionId={q.id} initiallyReported={q.reported} />
+              )}
             </li>
           );
         })}

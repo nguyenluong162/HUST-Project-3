@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 export interface AdminOverview {
   users: { total: number; new7d: number; premium: number; admins: number; locked: number };
   ai: { calls24h: number; errors24h: number; p50LatencyMs: number | null };
-  feedback: { negative7d: number; positive7d: number };
+  feedback: { negativePending: number; positive7d: number };
   reportedQuestions: number;
   moderation7d: number;
 }
@@ -15,7 +15,7 @@ const DAY = 24 * 3600 * 1000;
 export async function adminOverview(now = new Date()): Promise<AdminOverview> {
   const d1 = new Date(now.getTime() - DAY);
   const d7 = new Date(now.getTime() - 7 * DAY);
-  const [total, new7d, premium, admins, locked, calls24h, errors24h, latency, negative7d, positive7d, reported, moderated] =
+  const [total, new7d, premium, admins, locked, calls24h, errors24h, latency, negativePending, positive7d, reported, moderated] =
     await Promise.all([
       db().user.count(),
       db().user.count({ where: { createdAt: { gte: d7 } } }),
@@ -34,9 +34,9 @@ export async function adminOverview(now = new Date()): Promise<AdminOverview> {
       db().$queryRaw<{ p50: number | null }[]>`
         SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY "latencyMs") AS p50
         FROM "UsageLog" WHERE "createdAt" >= ${d1} AND "status" = 'ok'`,
-      db().feedback.count({ where: { rating: -1, updatedAt: { gte: d7 } } }),
+      db().feedback.count({ where: { rating: -1, reviewedAt: null } }), // chờ admin xem (C3)
       db().feedback.count({ where: { rating: 1, updatedAt: { gte: d7 } } }),
-      db().question.count({ where: { reported: true } }),
+      db().question.count({ where: { reported: true, reviewStatus: null } }), // chờ admin xem (C3)
       // Câu hỏi bị kiểm duyệt chặn (A2) được lưu với meta.moderation = nhóm
       db().$queryRaw<{ n: bigint }[]>`
         SELECT count(*) AS n FROM "Message"
@@ -46,7 +46,7 @@ export async function adminOverview(now = new Date()): Promise<AdminOverview> {
   return {
     users: { total, new7d, premium, admins, locked },
     ai: { calls24h, errors24h, p50LatencyMs: p50 == null ? null : Math.round(Number(p50)) },
-    feedback: { negative7d, positive7d },
+    feedback: { negativePending, positive7d },
     reportedQuestions: reported,
     moderation7d: Number(moderated[0]?.n ?? 0),
   };

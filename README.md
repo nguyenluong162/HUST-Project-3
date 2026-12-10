@@ -164,7 +164,7 @@ và ghi chú. Bấm lại nút đang chọn thì bỏ đánh giá. Lưu ở bả
 `src/proxy.ts` kiểm tra phiên và vai trò trước khi render và trả **403** (viết lại sang `/khong-co-quyen`);
 trang gọi lại `forbidden()` (`experimental.authInterrupts`); API `/api/admin/*` dùng `requireAdminApi()` (401/403).
 Trang hiện số liệu nhanh (người dùng, phản hồi tiêu cực, câu bị báo sai, câu bị kiểm duyệt chặn, lời gọi AI 24 giờ);
-các mục chi tiết C3–C5 đang làm. Admin thấy mục "Quản trị" ở thanh bên.
+các mục C4–C5 đang làm. Admin thấy mục "Quản trị" ở thanh bên.
 
 ### Người dùng (C2, FR-ADMIN-01)
 
@@ -177,6 +177,18 @@ Trang chi tiết: thông tin, hồ sơ, đồng ý của phụ huynh, hoạt đ�
 - **Vai trò:** học sinh / phụ huynh / quản trị.
 - Admin không tự khoá hay tự đổi vai trò của mình (tránh mất quyền quản trị).
 - Mọi thao tác ghi vào bảng `AdminAction` (ai làm, lúc nào, chi tiết), hiện ở cuối trang chi tiết.
+
+### Phản hồi (C3, FR-ADMIN-04)
+
+`/quan-tri/phan-hoi`, 3 tab, mỗi mục kèm đủ ngữ cảnh (admin không mở được trang của học sinh):
+
+- **Đánh giá không hữu ích:** lý do, ghi chú của học sinh, đề bài hoặc câu học sinh hỏi, câu trả lời bị đánh giá.
+  Đánh dấu "Đã xem"; học sinh sửa đánh giá thì quay về "Chờ xem".
+- **Câu trắc nghiệm bị báo sai:** sửa câu (đề, 4 phương án, đáp án, lời giải; xem trước công thức), gỡ câu, hoặc
+  "Câu đúng, bỏ qua". Câu bị gỡ không còn trong lần làm bài mới, không tính điểm (kết quả cũ ghi "Đã gỡ"), và
+  không ra lại trong đề mới cùng lớp (bộ lọc trùng đề loại mọi câu đã gỡ). Gỡ, sửa, khôi phục đều chấm lại các bài
+  đã nộp. Học sinh báo lại câu đã xử lý thì câu quay về "Chờ xem".
+- **Bị kiểm duyệt chặn:** câu hỏi bị chặn ở A2, theo nhóm; chỉ xem.
 
 ## CI
 

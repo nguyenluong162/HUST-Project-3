@@ -47,7 +47,8 @@ export async function setFeedback(
   await db().feedback.upsert({
     where: key,
     create: { userId, targetType: TARGET, targetId: input.messageId, ...data },
-    update: data,
+    // Học sinh sửa đánh giá: admin cần xem lại (C3)
+    update: { ...data, reviewedAt: null, reviewedById: null },
   });
 }
 

@@ -9,7 +9,7 @@ import * as P from "@/lib/ai/prompts";
 import { jsonInstruction, QUIZ_EXAMPLES, quizBatchSchema, quizVerifySchema } from "@/lib/ai/schemas";
 import { tracked } from "@/lib/ai/usage";
 import { withQuota } from "@/lib/billing/quota";
-import { dedupe, OPTION_LABELS, scoreAttempt, shuffleOptions, stemKey, type QuizItem } from "./helpers";
+import { dedupe, expandAnswers, OPTION_LABELS, scoreAttempt, shuffleOptions, stemKey, type QuizItem } from "./helpers";
 
 /**
  * Trắc nghiệm (SRS 4.4, UC-02): soạn đề → kiểm tra từng đáp án bằng một lượt giải độc lập
@@ -103,12 +103,16 @@ export async function createQuiz(
   await assertSafeInput(userId, topic); // NFR-AI-03: chặn thì không trừ lượt, không soạn đề
 
   return withQuota(userId, "quizzes", async () => {
-    // Câu từng bị báo sai cùng lớp: không ra lại (FR-QUIZ-04)
+    // Câu không được ra lại (FR-QUIZ-04, C3), cùng lớp: mọi câu admin đã gỡ, và câu bị báo sai đang chờ xem.
+    // Bộ lọc trùng đề (stemKey) loại hết các câu này; prompt chỉ nhắc 30 câu gần nhất cho ngắn.
     const reported = await db().question.findMany({
-      where: { reported: true, quiz: { grade: req.grade } },
+      where: {
+        quiz: { grade: req.grade },
+        OR: [{ hiddenAt: { not: null } }, { reported: true, reviewStatus: null }],
+      },
       select: { stem: true },
       orderBy: { id: "desc" },
-      take: 30,
+      take: 2000,
     });
     const seen = new Set(reported.map((r) => stemKey(r.stem)));
 
@@ -127,7 +131,7 @@ export async function createQuiz(
         total: req.count,
       });
 
-      const avoid = [...accepted.map((q) => q.stem), ...reported.map((r) => r.stem)].slice(0, 30);
+      const avoid = [...accepted.map((q) => q.stem), ...reported.slice(0, 30).map((r) => r.stem)].slice(0, 30);
       const batches = await Promise.allSettled(
         sizes.map((n, i) => generateBatch(userId, { ...req, topic }, n, i + 1, sizes.length, avoid)),
       );
@@ -209,6 +213,8 @@ export interface QuizResultView {
     chosen: number;
     explanation: string;
     reported: boolean;
+    /** Admin đã gỡ câu này vì sai (C3): không tính điểm */
+    removed: boolean;
   }[];
 }
 
@@ -219,7 +225,10 @@ function asDifficulty(d: string): P.Difficulty {
 export async function getQuizForTaking(userId: string, quizId: string): Promise<QuizTakeView | null> {
   const quiz = await db().quiz.findFirst({
     where: { id: quizId, userId },
-    include: { questions: { orderBy: { position: "asc" }, select: { id: true, stem: true, options: true } } },
+    include: {
+      // Câu admin đã gỡ (C3) không còn trong lần làm bài mới
+      questions: { where: { hiddenAt: null }, orderBy: { position: "asc" }, select: { id: true, stem: true, options: true } },
+    },
   });
   if (!quiz) return null;
   return {
@@ -244,13 +253,16 @@ export async function submitAttempt(
     include: { questions: { orderBy: { position: "asc" } } },
   });
   if (!quiz) throw new AppError("not_found", 404, "Không tìm thấy đề.");
-  if (answers.length !== quiz.questions.length || answers.some((a) => !Number.isInteger(a) || a < -1 || a > 3)) {
+  // Bài làm chỉ gồm các câu còn hiện; lưu đủ độ dài theo thứ tự câu trong đề (câu đã gỡ là -1)
+  const removed = quiz.questions.map((q) => q.hiddenAt !== null);
+  const full = expandAnswers(answers, removed);
+  if (!full || answers.some((a) => !Number.isInteger(a) || a < -1 || a > 3)) {
     throw new AppError("bad_answers", 400, "Bài làm không hợp lệ.");
   }
 
-  const { correct, total, score } = scoreAttempt(answers, quiz.questions.map((q) => q.answerIndex));
+  const { correct, total, score } = scoreAttempt(full, quiz.questions.map((q) => q.answerIndex), removed);
   const attempt = await db().quizAttempt.create({
-    data: { quizId, userId, answers, score, durationS: durationS === null ? null : Math.max(0, Math.round(durationS)) },
+    data: { quizId, userId, answers: full, score, durationS: durationS === null ? null : Math.max(0, Math.round(durationS)) },
   });
   return {
     attemptId: attempt.id,
@@ -263,9 +275,10 @@ export async function submitAttempt(
       stem: q.stem,
       options: q.options,
       answerIndex: q.answerIndex,
-      chosen: answers[i],
+      chosen: full[i],
       explanation: q.explanation,
       reported: q.reported,
+      removed: removed[i],
     })),
   };
 }
@@ -276,12 +289,14 @@ export async function getAttemptResult(userId: string, attemptId: string): Promi
     include: { quiz: { include: { questions: { orderBy: { position: "asc" } } } } },
   });
   if (!a) return null;
-  const { correct, total } = scoreAttempt(a.answers, a.quiz.questions.map((q) => q.answerIndex));
+  const removed = a.quiz.questions.map((q) => q.hiddenAt !== null);
+  // Chấm lại theo đáp án hiện tại: admin có thể đã sửa đáp án hoặc gỡ câu (C3)
+  const { correct, total, score } = scoreAttempt(a.answers, a.quiz.questions.map((q) => q.answerIndex), removed);
   return {
     attemptId: a.id,
     correct,
     total,
-    score: a.score,
+    score,
     durationS: a.durationS,
     items: a.quiz.questions.map((q, i) => ({
       id: q.id,
@@ -291,6 +306,7 @@ export async function getAttemptResult(userId: string, attemptId: string): Promi
       chosen: a.answers[i] ?? -1,
       explanation: q.explanation,
       reported: q.reported,
+      removed: removed[i],
     })),
   };
 }
@@ -298,14 +314,34 @@ export async function getAttemptResult(userId: string, attemptId: string): Promi
 /** FR-QUIZ-04: báo câu sai. Chỉ báo được câu trong đề của mình và sau khi đã nộp bài. */
 export async function reportQuestion(userId: string, questionId: string, reason: string | null) {
   const q = await db().question.findFirst({
-    where: { id: questionId, quiz: { userId, attempts: { some: { userId } } } },
+    where: { id: questionId, hiddenAt: null, quiz: { userId, attempts: { some: { userId } } } },
     select: { id: true },
   });
   if (!q) throw new AppError("not_found", 404, "Không tìm thấy câu hỏi.");
   await db().question.update({
     where: { id: q.id },
-    data: { reported: true, reportReason: reason?.trim().slice(0, 500) || null },
+    // Báo lại câu admin từng xem (đã sửa / cho là đúng): mở lại để admin xem lần nữa
+    data: { reported: true, reportReason: reason?.trim().slice(0, 500) || null, reviewStatus: null },
   });
+}
+
+/** Chấm lại mọi bài đã nộp của một đề sau khi admin sửa đáp án hoặc gỡ câu (C3). */
+export async function rescoreQuiz(quizId: string): Promise<number> {
+  const quiz = await db().quiz.findUnique({
+    where: { id: quizId },
+    select: {
+      questions: { orderBy: { position: "asc" }, select: { answerIndex: true, hiddenAt: true } },
+      attempts: { select: { id: true, answers: true, score: true } },
+    },
+  });
+  if (!quiz) return 0;
+  const keys = quiz.questions.map((q) => q.answerIndex);
+  const removed = quiz.questions.map((q) => q.hiddenAt !== null);
+  const changed = quiz.attempts
+    .map((a) => ({ id: a.id, old: a.score, score: scoreAttempt(a.answers, keys, removed).score }))
+    .filter((a) => a.score !== a.old);
+  await db().$transaction(changed.map((a) => db().quizAttempt.update({ where: { id: a.id }, data: { score: a.score } })));
+  return changed.length;
 }
 
 export interface QuizListItem {
@@ -324,7 +360,7 @@ export async function listQuizzes(userId: string): Promise<QuizListItem[]> {
     where: { userId },
     orderBy: { createdAt: "desc" },
     take: 20,
-    include: { _count: { select: { questions: true } }, attempts: { select: { score: true } } },
+    include: { _count: { select: { questions: { where: { hiddenAt: null } } } }, attempts: { select: { score: true } } },
   });
   return quizzes.map((q) => ({
     id: q.id,

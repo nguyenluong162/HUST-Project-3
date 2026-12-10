@@ -60,9 +60,23 @@ export function shuffleOptions(q: QuizItem, rand: () => number = Math.random): Q
   };
 }
 
-/** Chấm bài: đáp án -1 là bỏ trống. Điểm thang 10, làm tròn 0,1. */
-export function scoreAttempt(answers: number[], keys: number[]) {
-  const correct = keys.filter((k, i) => answers[i] === k).length;
-  const total = keys.length;
+/**
+ * Chấm bài: đáp án -1 là bỏ trống. Điểm thang 10, làm tròn 0,1.
+ * `removed[i]` = câu đã bị admin gỡ (C3): không tính vào số câu lẫn số câu đúng.
+ */
+export function scoreAttempt(answers: number[], keys: number[], removed: boolean[] = []) {
+  const counted = keys.map((k, i) => ({ k, i })).filter(({ i }) => !removed[i]);
+  const correct = counted.filter(({ k, i }) => answers[i] === k).length;
+  const total = counted.length;
   return { correct, total, score: total ? Math.round((correct / total) * 100) / 10 : 0 };
+}
+
+/**
+ * Bài làm gửi lên chỉ gồm các câu còn hiện; trả về mảng đủ độ dài theo thứ tự câu trong đề,
+ * câu đã gỡ điền -1. Sai số lượng thì trả null.
+ */
+export function expandAnswers(visible: number[], removed: boolean[]): number[] | null {
+  if (visible.length !== removed.filter((r) => !r).length) return null;
+  let j = 0;
+  return removed.map((r) => (r ? -1 : visible[j++]));
 }
