@@ -1,8 +1,9 @@
 "use client";
 
 import { ErrorNotice } from "@/components/error-notice";
+import { groupByChapter } from "@/lib/curriculum/parse";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 const DIFFICULTIES = [
   ["de", "Dễ"],
@@ -26,10 +27,21 @@ interface Progress {
   total: number;
 }
 
-export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
+interface Lesson {
+  id: string;
+  grade: number;
+  chapter: string;
+  lessonNo: number;
+  title: string;
+}
+
+export function QuizCreator({ defaultGrade, topics }: { defaultGrade: number; topics: Lesson[] }) {
   const router = useRouter();
   const [grade, setGrade] = useState(defaultGrade);
   const [topic, setTopic] = useState("");
+  // Bài trong danh mục SGK (C5); sửa ô chủ đề khác tên bài thì thành tự nhập
+  const [topicId, setTopicId] = useState("");
+  const chapters = useMemo(() => groupByChapter(topics.filter((t) => t.grade === grade)), [topics, grade]);
   const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number][0]>("trung-binh");
   const [count, setCount] = useState(10);
   const [timer, setTimer] = useState(0); // chỉ số trong TIMERS
@@ -45,7 +57,7 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
       const res = await fetch("/api/quizzes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ grade, topic: topic.trim(), difficulty, count, timeLimitS: TIMERS[timer][1] }),
+        body: JSON.stringify({ grade, topic: topic.trim(), topicId: topicId || null, difficulty, count, timeLimitS: TIMERS[timer][1] }),
       });
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => null);
@@ -83,23 +95,17 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
 
   return (
     <form onSubmit={create} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1.5">
-        <span className="field-label">Chủ đề</span>
-        <input
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-          required
-          minLength={2}
-          maxLength={200}
-          placeholder="Ví dụ: Phân số, Tỉ lệ thức"
-          className={field}
-        />
-      </label>
-
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1.5">
           <span className="field-label">Lớp</span>
-          <select value={grade} onChange={(e) => setGrade(Number(e.target.value))} className={field}>
+          <select
+            value={grade}
+            onChange={(e) => {
+              setGrade(Number(e.target.value));
+              setTopicId(""); // bài thuộc lớp cũ
+            }}
+            className={field}
+          >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
               <option key={g} value={g}>
                 Lớp {g}
@@ -128,6 +134,48 @@ export function QuizCreator({ defaultGrade }: { defaultGrade: number }) {
           </select>
         </label>
       </div>
+
+      {chapters.length > 0 && (
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Bài trong SGK Kết nối tri thức</span>
+          <select
+            value={topicId}
+            onChange={(e) => {
+              const t = topics.find((x) => x.id === e.target.value);
+              setTopicId(t?.id ?? "");
+              if (t) setTopic(t.title);
+            }}
+            className={field}
+          >
+            <option value="">Không chọn, tự nhập chủ đề</option>
+            {chapters.map((c) => (
+              <optgroup key={c.chapter} label={c.chapter}>
+                {c.topics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    Bài {t.lessonNo}. {t.title}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <label className="flex flex-col gap-1.5">
+        <span className="field-label">Chủ đề</span>
+        <input
+          value={topic}
+          onChange={(e) => {
+            setTopic(e.target.value);
+            if (topicId && e.target.value !== topics.find((t) => t.id === topicId)?.title) setTopicId("");
+          }}
+          required
+          minLength={2}
+          maxLength={200}
+          placeholder="Ví dụ: Phân số, Tỉ lệ thức"
+          className={field}
+        />
+      </label>
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="field-label mb-1.5">Độ khó</legend>

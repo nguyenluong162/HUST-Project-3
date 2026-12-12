@@ -20,6 +20,7 @@ const ADMIN = [
   "/quan-tri/phan-hoi/kiem-duyet",
   "/quan-tri/su-dung",
   "/quan-tri/loi",
+  "/quan-tri/chuong-trinh",
 ];
 
 const browser = await chromium.launch({ executablePath: process.env.A11Y_CHROME || undefined });

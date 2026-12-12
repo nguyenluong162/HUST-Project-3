@@ -1,5 +1,6 @@
 import "server-only";
 import { generateId, generateText, Output, streamText } from "ai";
+import { candidateGrades, curriculumPromptBlock, listTopics, resolveTopic, type TopicView } from "@/lib/curriculum/service";
 import { db } from "@/lib/db";
 import { model, modelId } from "@/lib/ai/provider";
 import * as P from "@/lib/ai/prompts";
@@ -9,6 +10,7 @@ import {
   jsonInstruction,
   solutionPlanSchema,
   stepReviewSchema,
+  type Classification,
   type SolutionPlan,
   type StepReview,
 } from "@/lib/ai/schemas";
@@ -206,23 +208,45 @@ export async function createSession(
   return withQuota(userId, "solves", () => createSessionUnmetered(userId, { ...input, problemText }));
 }
 
-async function createSessionUnmetered(
+/**
+ * FR-SOLVE-05 + C5: phân loại đề và gắn vào bài SGK. Mục lục gửi kèm là lớp học sinh và lớp dưới;
+ * thiếu mục lục hay không gắn được bài vẫn phân loại bình thường (topic = null).
+ */
+export async function classifyProblem(
   userId: string,
-  input: { problemText: string; grade?: number; addressForm?: P.AddressForm },
-): Promise<SolveSessionView> {
-  const { problemText } = input;
-
+  problemText: string,
+  studentGrade?: number,
+): Promise<{ classification: Classification; topic: TopicView | null }> {
+  const offered = await listTopics(candidateGrades(studentGrade)).catch((e) => {
+    console.error("[solve] listTopics", e);
+    return [];
+  });
   const classification = await withRetry(() =>
     tracked({ userId, model: modelId("fast"), purpose: "classify" }, () =>
       generateText({
         model: model("fast"),
-        instructions: `${P.classifyPrompt()}\n\n${jsonInstruction(classificationSchema, EXAMPLES.classification)}`,
+        instructions: `${P.classifyPrompt(curriculumPromptBlock(offered, studentGrade), offered.length ? studentGrade : undefined)}\n\n${jsonInstruction(classificationSchema, EXAMPLES.classification)}`,
         prompt: P.wrap("de_bai", problemText),
         output: Output.object({ schema: classificationSchema }),
         maxOutputTokens: 300,
       }),
     ),
   ).then((r) => repairDeep(r.output));
+  const topic = classification.is_math
+    ? await resolveTopic(classification, offered).catch((e) => {
+        console.error("[solve] resolveTopic", e);
+        return null;
+      })
+    : null;
+  return { classification, topic };
+}
+
+async function createSessionUnmetered(
+  userId: string,
+  input: { problemText: string; grade?: number; addressForm?: P.AddressForm },
+): Promise<SolveSessionView> {
+  const { problemText } = input;
+  const { classification, topic } = await classifyProblem(userId, problemText, input.grade);
 
   if (!classification.is_math) {
     throw new SolveError(
@@ -255,7 +279,8 @@ async function createSessionUnmetered(
       userId,
       problemText,
       grade: grade ?? null,
-      topicLabel: classification.topic || null,
+      topicId: topic?.id ?? null,
+      topicLabel: topic?.title ?? (classification.topic || null),
       problemType: classification.problem_type || null,
       plan,
     },

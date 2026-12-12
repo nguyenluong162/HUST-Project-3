@@ -22,6 +22,8 @@ export const classificationSchema = z.object({
   grade: z.number().int().min(1).max(12).nullable(),
   topic: z.string().describe("Tên chương hoặc chủ đề theo SGK Kết nối tri thức"),
   problem_type: z.string().describe("Dạng bài, ví dụ: giải phương trình, toán chuyển động"),
+  // Có thể thiếu: không có <muc_luc> thì model thường bỏ trường này
+  lesson_code: z.string().nullable().optional().describe('Mã bài trong <muc_luc>, ví dụ "8-25"; null nếu không có bài nào khớp'),
 });
 export type Classification = z.infer<typeof classificationSchema>;
 
@@ -63,7 +65,13 @@ export type StepReview = z.infer<typeof stepReviewSchema>;
 
 // Ví dụ mẫu cho jsonInstruction
 export const EXAMPLES = {
-  classification: { is_math: true, grade: 7, topic: "Phương trình bậc nhất một ẩn", problem_type: "Giải phương trình" },
+  classification: {
+    is_math: true,
+    grade: 8,
+    topic: "Phương trình bậc nhất một ẩn",
+    problem_type: "Giải phương trình",
+    lesson_code: "8-25",
+  },
   solutionPlan: {
     steps: [
       { description: "Chuyển các hạng tử chứa x sang vế trái, số sang vế phải", result: "3x - 2x = 5 + 7" },

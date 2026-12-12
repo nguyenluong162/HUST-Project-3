@@ -8,6 +8,7 @@ export interface AdminOverview {
   reportedQuestions: number;
   moderation7d: number;
   serverErrors24h: number;
+  curriculum: { active: number; hidden: number };
 }
 
 const DAY = 24 * 3600 * 1000;
@@ -16,7 +17,7 @@ const DAY = 24 * 3600 * 1000;
 export async function adminOverview(now = new Date()): Promise<AdminOverview> {
   const d1 = new Date(now.getTime() - DAY);
   const d7 = new Date(now.getTime() - 7 * DAY);
-  const [total, new7d, premium, admins, locked, calls24h, errors24h, latency, negativePending, positive7d, reported, moderated, serverErrors24h] =
+  const [total, new7d, premium, admins, locked, calls24h, errors24h, latency, negativePending, positive7d, reported, moderated, serverErrors24h, topicsActive, topicsHidden] =
     await Promise.all([
       db().user.count(),
       db().user.count({ where: { createdAt: { gte: d7 } } }),
@@ -43,6 +44,8 @@ export async function adminOverview(now = new Date()): Promise<AdminOverview> {
         SELECT count(*) AS n FROM "Message"
         WHERE "role" = 'user' AND "createdAt" >= ${d7} AND "meta" ? 'moderation'`,
       db().serverError.count({ where: { createdAt: { gte: d1 } } }), // F4
+      db().curriculumTopic.count({ where: { hiddenAt: null } }), // C5
+      db().curriculumTopic.count({ where: { hiddenAt: { not: null } } }),
     ]);
   const p50 = latency[0]?.p50;
   return {
@@ -52,5 +55,6 @@ export async function adminOverview(now = new Date()): Promise<AdminOverview> {
     reportedQuestions: reported,
     moderation7d: Number(moderated[0]?.n ?? 0),
     serverErrors24h,
+    curriculum: { active: topicsActive, hidden: topicsHidden },
   };
 }

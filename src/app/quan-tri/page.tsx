@@ -58,7 +58,10 @@ async function Content() {
           <Row label="Trong 24 giờ" value={nf.format(o.serverErrors24h)} alert={o.serverErrors24h > 0} />
         </Section>
 
-        <Section title="Danh mục SGK" soon="C5" note="Danh mục chương/bài Toán 1–12 Kết nối tri thức." />
+        <Section title="Danh mục SGK" href="/quan-tri/chuong-trinh" hrefLabel="Quản lý danh mục">
+          <Row label="Bài đang dùng" value={nf.format(o.curriculum.active)} />
+          <Row label="Bài đã ẩn" value={nf.format(o.curriculum.hidden)} />
+        </Section>
       </div>
     </>
   );

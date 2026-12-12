@@ -1,6 +1,7 @@
 import { assertSafeInput } from "@/lib/ai/moderation";
 import "server-only";
 import { generateText, Output } from "ai";
+import { describeTopic, usableTopic } from "@/lib/curriculum/service";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { repairDeep } from "@/lib/ai/latex-escapes";
@@ -25,6 +26,8 @@ export const COUNT_OPTIONS = [5, 10, 15, 20, 30] as const;
 export interface QuizRequest {
   grade: number;
   topic: string;
+  /** Bài trong danh mục SGK (C5). Có thì soạn theo bài đó, `topic` chỉ để dự phòng. */
+  topicId?: string | null;
   difficulty: P.Difficulty;
   count: number;
   timeLimitS: number | null;
@@ -98,9 +101,13 @@ export async function createQuiz(
   req: QuizRequest,
   onProgress: (p: QuizProgress) => void = () => {},
 ): Promise<{ quizId: string; count: number; rejected: number }> {
-  const topic = req.topic.trim();
+  const lesson = req.topicId ? await usableTopic(req.topicId, req.grade) : null;
+  const topic = lesson ? lesson.title : req.topic.trim();
   if (topic.length < 2) throw new AppError("topic_required", 400, "Hãy nhập chủ đề.");
-  await assertSafeInput(userId, topic); // NFR-AI-03: chặn thì không trừ lượt, không soạn đề
+  // NFR-AI-03: chặn thì không trừ lượt, không soạn đề. Bài trong danh mục do admin soạn, không cần kiểm duyệt.
+  if (!lesson) await assertSafeInput(userId, topic);
+  // Prompt soạn đề: kèm lớp, chương, số bài để model bám đúng phạm vi của bài trong sách
+  const promptTopic = lesson ? describeTopic(lesson) : topic;
 
   return withQuota(userId, "quizzes", async () => {
     // Câu không được ra lại (FR-QUIZ-04, C3), cùng lớp: mọi câu admin đã gỡ, và câu bị báo sai đang chờ xem.
@@ -133,7 +140,7 @@ export async function createQuiz(
 
       const avoid = [...accepted.map((q) => q.stem), ...reported.slice(0, 30).map((r) => r.stem)].slice(0, 30);
       const batches = await Promise.allSettled(
-        sizes.map((n, i) => generateBatch(userId, { ...req, topic }, n, i + 1, sizes.length, avoid)),
+        sizes.map((n, i) => generateBatch(userId, { ...req, topic: promptTopic }, n, i + 1, sizes.length, avoid)),
       );
       const candidates = dedupe(
         batches.flatMap((b) => (b.status === "fulfilled" ? b.value : [])),
@@ -169,6 +176,7 @@ export async function createQuiz(
         grade: req.grade,
         difficulty: req.difficulty,
         topicLabel: topic,
+        topicId: lesson?.id ?? null,
         timeLimitS: req.timeLimitS,
         questions: {
           create: accepted.slice(0, req.count).map((q, i) => ({
@@ -178,6 +186,7 @@ export async function createQuiz(
             explanation: q.explanation,
             verified: true,
             position: i,
+            topicId: lesson?.id ?? null,
           })),
         },
       },

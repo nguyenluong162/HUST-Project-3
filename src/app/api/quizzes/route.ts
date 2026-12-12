@@ -10,6 +10,7 @@ export const maxDuration = 300;
 const bodySchema = z.object({
   grade: z.number().int().min(1).max(12),
   topic: z.string().trim().min(2).max(200),
+  topicId: z.string().min(1).max(64).nullable().optional(),
   difficulty: z.enum(["de", "trung-binh", "kho"]),
   count: z.number().int().refine((n) => (COUNT_OPTIONS as readonly number[]).includes(n)),
   timeLimitS: z.number().int().min(60).max(3 * 3600).nullable(),

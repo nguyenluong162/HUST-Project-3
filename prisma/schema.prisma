@@ -206,19 +206,25 @@ model DailyQuota {
 
 // ---------- Chương trình học ----------
 
+/// Danh mục chương/bài SGK (C5, FR-ADMIN-05). Dữ liệu gốc: prisma/curriculum/kntt-toan.txt.
+/// Chương nằm liền nhau theo số bài, nên sắp theo lessonNo là đúng thứ tự cả chương lẫn bài.
 model CurriculumTopic {
-  id       String @id @default(cuid())
-  textbook String @default("KNTT")
-  grade    Int
-  chapter  String
-  lesson   String
-  title    String
+  id        String    @id @default(cuid()) // dữ liệu gốc dùng id cố định "kntt-<lớp>-<bài>"
+  textbook  String    @default("KNTT")
+  grade     Int
+  chapter   String // "Chương VI. Tỉ lệ thức và đại lượng tỉ lệ" / "Chủ đề 2. Làm quen với một số hình phẳng"
+  lessonNo  Int // số bài trong sách
+  title     String // tên bài, không có "Bài N."
+  /// Admin ẩn: không dùng để phân loại đề hay tạo đề nữa, liên kết cũ giữ nguyên
+  hiddenAt  DateTime?
+  updatedAt DateTime  @default(now()) @updatedAt
 
   solveSessions SolveSession[]
   quizzes       Quiz[]
   questions     Question[]
   mastery       TopicMastery[]
 
+  @@unique([textbook, grade, lessonNo])
   @@index([grade])
 }
 
