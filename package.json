@@ -17,7 +17,8 @@
     "postinstall": "prisma generate",
     "eval": "vitest run --config vitest.eval.config.mts --silent=false",
     "a11y": "node --env-file-if-exists=.env scripts/a11y.mjs",
-    "admin": "node --env-file=.env scripts/admin.mjs"
+    "admin": "node --env-file=.env scripts/admin.mjs",
+    "mastery:rebuild": "node --env-file=.env --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mastery-rebuild.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.100",

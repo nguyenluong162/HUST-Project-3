@@ -251,7 +251,7 @@ Cả hai nạp qua next/font với subset vietnamese và latin.
 
 Một cột căn giữa: 672px (trang thường) hoặc 432px (đăng nhập, đăng ký, hồ sơ), và trên màn hẹp bằng chiều rộng màn trừ 32px rồi làm tròn xuống bội số 24px. Lưới nền body được neo vào mép trái cột (cùng phép tính), nên cả hai mép cột rơi đúng trên nét lưới ở mọi chiều rộng.
 
-Điều hướng theo cỡ màn (AppShell): từ 1024px có thanh bên 264px bên trái (logo, "Bài mới", mục chính, hai nhóm đóng/mở "Bài giải gần đây" (nút "Xem tất cả bài giải" → /bai-giai) và "Trắc nghiệm gần đây" (hai nút liền nhau "Xem tất cả" | "Tạo đề" → /trac-nghiem/tao; không dùng cam), lượt giải, tài khoản); 640–1023px là thanh hẹp 72px chỉ biểu tượng; dưới 640px là thanh trên 48px (☰, logo, lượt) cộng tab 3 ô dính đáy cao 64px. Dưới 1024px thanh bên đầy đủ là ngăn kéo mở bằng ☰. Mục đang mở đảo nền mực, vạch cam 4px ở mép trái (tab đáy: mép trên). Cột nội dung căn giữa trong phần còn lại; vùng này có lưới riêng neo theo cột của nó. Thanh dính đáy của trang dùng `bottom: var(--dock)` để nằm trên tab đáy.
+Điều hướng theo cỡ màn (AppShell): từ 1024px có thanh bên 264px bên trái (logo, "Bài mới", mục chính, hai nhóm đóng/mở "Bài giải gần đây" (nút "Xem tất cả bài giải" → /bai-giai) và "Trắc nghiệm gần đây" (hai nút liền nhau "Xem tất cả" | "Tạo đề" → /trac-nghiem/tao; không dùng cam), lượt giải, tài khoản); 640–1023px là thanh hẹp 72px chỉ biểu tượng; dưới 640px là thanh trên 48px (☰, logo, lượt) cộng tab 4 ô dính đáy cao 64px (Giải bài, Trắc nghiệm, Hỏi đáp, Tiến độ). Dưới 1024px thanh bên đầy đủ là ngăn kéo mở bằng ☰. Mục đang mở đảo nền mực, vạch cam 4px ở mép trái (tab đáy: mép trên). Cột nội dung căn giữa trong phần còn lại; vùng này có lưới riêng neo theo cột của nó. Thanh dính đáy của trang dùng `bottom: var(--dock)` để nằm trên tab đáy.
 
 Nhịp dọc: thanh trên và mỗi hàng điều hướng cao 48px; mọi hàng điều khiển, hàng danh sách, đầu khối, ô thang gợi ý cao 48px (min-h-12 cho ô có thể xuống dòng). Đệm trong khối 12px; khoảng giữa các khối 16px (20–24px trong trắc nghiệm); khoảng trước một mục mới 40–48px. Trang có đệm trên dưới 24px.
 
@@ -275,7 +275,7 @@ Hoàn toàn phẳng. Không có box-shadow tạo chiều sâu ở bất kỳ đ�
 
 Góc 0 ở mọi nơi: nút, trường nhập, khối, tag, ô chọn đáp án, ô đánh dấu gợi ý trong danh sách. Viền chuẩn 2px mực; nét phụ 2px màu rule giữa các hàng; tag và ô đánh dấu nhỏ dùng 1.5px. Viền gạch đứt (2px rule) chỉ cho trạng thái rỗng và ghi chú phụ trong khối.
 
-Nhóm nút liền nhau chia chung viền: nút thứ hai lùi -2px hoặc chỉ vẽ viền trái, để hai nút trông như hai ô của cùng một hàng. Tab điều hướng là lưới 3 ô chia bằng viền 2px.
+Nhóm nút liền nhau chia chung viền: nút thứ hai lùi -2px hoặc chỉ vẽ viền trái, để hai nút trông như hai ô của cùng một hàng. Tab điều hướng đáy là lưới 4 ô chia bằng viền 2px.
 
 Ký hiệu nét chéo: một đường chéo từ trên trái xuống dưới phải, dày 2.5px trong nút chính (ô 16px) và 3px khi phủ cả thang gợi ý hoặc ở góc khung tự giải. Biểu tượng là SVG nét vuông (miter / square cap), không bo.
 

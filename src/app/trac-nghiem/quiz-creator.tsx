@@ -35,12 +35,21 @@ interface Lesson {
   title: string;
 }
 
-export function QuizCreator({ defaultGrade, topics }: { defaultGrade: number; topics: Lesson[] }) {
+export function QuizCreator({
+  defaultGrade,
+  initialTopic,
+  topics,
+}: {
+  defaultGrade: number;
+  /** Bài chọn sẵn (từ trang Tiến độ) */
+  initialTopic?: Lesson;
+  topics: Lesson[];
+}) {
   const router = useRouter();
   const [grade, setGrade] = useState(defaultGrade);
-  const [topic, setTopic] = useState("");
+  const [topic, setTopic] = useState(initialTopic?.title ?? "");
   // Bài trong danh mục SGK (C5); sửa ô chủ đề khác tên bài thì thành tự nhập
-  const [topicId, setTopicId] = useState("");
+  const [topicId, setTopicId] = useState(initialTopic?.id ?? "");
   const chapters = useMemo(() => groupByChapter(topics.filter((t) => t.grade === grade)), [topics, grade]);
   const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number][0]>("trung-binh");
   const [count, setCount] = useState(10);

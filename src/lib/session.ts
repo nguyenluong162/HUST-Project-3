@@ -20,6 +20,7 @@ export interface CurrentUser {
     grade: number;
     birthYear: number | null;
     addressForm: "minh-ban" | "thay-em";
+    goal: string | null;
     parentEmail: string | null;
     parentConsentAt: Date | null;
   } | null;
@@ -45,6 +46,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       grade: user.profile.grade,
       birthYear: user.profile.birthYear,
       addressForm: user.profile.addressForm === "thay-em" ? "thay-em" : "minh-ban",
+      goal: user.profile.goal,
       parentEmail: user.profile.parentEmail,
       parentConsentAt: user.profile.parentConsentAt,
     },

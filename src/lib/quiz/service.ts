@@ -11,6 +11,7 @@ import { jsonInstruction, QUIZ_EXAMPLES, quizBatchSchema, quizVerifySchema } fro
 import { tracked } from "@/lib/ai/usage";
 import { withQuota } from "@/lib/billing/quota";
 import { dedupe, expandAnswers, OPTION_LABELS, scoreAttempt, shuffleOptions, stemKey, type QuizItem } from "./helpers";
+import { recordQuizAttempt } from "@/lib/mastery/service";
 
 /**
  * Trắc nghiệm (SRS 4.4, UC-02): soạn đề → kiểm tra từng đáp án bằng một lượt giải độc lập
@@ -273,6 +274,7 @@ export async function submitAttempt(
   const attempt = await db().quizAttempt.create({
     data: { quizId, userId, answers: full, score, durationS: durationS === null ? null : Math.max(0, Math.round(durationS)) },
   });
+  await recordQuizAttempt(userId, quiz, full); // FR-PROG-02; lỗi chỉ ghi log
   return {
     attemptId: attempt.id,
     correct,

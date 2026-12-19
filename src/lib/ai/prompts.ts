@@ -8,9 +8,33 @@ export type AddressForm = "minh-ban" | "thay-em";
 export interface LearnerContext {
   grade?: number; // 1–12
   addressForm?: AddressForm;
+  /** Mục tiêu học trong hồ sơ (FR-AUTH-02), khoá của GOALS trong lib/account/profile.ts */
+  goal?: string | null;
 }
 
-function persona({ grade, addressForm = "minh-ban" }: LearnerContext) {
+/**
+ * Định hướng theo mục tiêu học (FR-AUTH-02). Chỉ là nhấn mạnh thêm: không được làm dài câu trả lời
+ * hay phá các giới hạn khác (gợi ý tối đa 4 câu, học sinh nhỏ câu ngắn).
+ */
+const GOAL_GUIDANCE: Record<string, string> = {
+  "theo-kip-lop":
+    "Mục tiêu của học sinh: theo kịp bài trên lớp. Bám sát cách trình bày trong SGK; khi học sinh vướng, nhắc lại kiến thức nền của bài trước. Không đưa mẹo giải nhanh hay dạng nâng cao.",
+  "on-kiem-tra":
+    "Mục tiêu của học sinh: ôn kiểm tra. Khi liên quan, nói ngắn gọn dạng bài này hay ra trong bài kiểm tra thế nào và chỗ dễ mất điểm.",
+  "thi-vao-6":
+    "Mục tiêu của học sinh: thi vào lớp 6. Khi liên quan, chỉ ra bài thuộc dạng toán điển hình nào của tiểu học (tổng – hiệu, tổng – tỉ, chuyển động, tính ngược…) và cách trình bày bài thi.",
+  "thi-vao-10":
+    "Mục tiêu của học sinh: thi vào lớp 10. Khi liên quan, chỉ ra dạng bài trong đề thi vào lớp 10 và nhắc trình bày đủ ý (điều kiện, kết luận) để không mất điểm.",
+  "thi-tot-nghiep":
+    "Mục tiêu của học sinh: thi tốt nghiệp THPT. Khi liên quan, chỉ ra dạng câu trong đề thi tốt nghiệp (trắc nghiệm, đúng/sai, trả lời ngắn) và cách kiểm tra nhanh kết quả.",
+};
+
+export function goalGuidance(goal?: string | null) {
+  const text = goal ? GOAL_GUIDANCE[goal] : undefined;
+  return text ? `${text} Chỉ nhắc khi thật sự liên quan, một câu là đủ; không làm câu trả lời dài thêm.` : "";
+}
+
+function persona({ grade, addressForm = "minh-ban", goal }: LearnerContext) {
   const xung =
     addressForm === "thay-em"
       ? 'Xưng "thầy/cô", gọi học sinh là "em".'
@@ -31,6 +55,7 @@ function persona({ grade, addressForm = "minh-ban" }: LearnerContext) {
     xung,
     lop,
     doTuoi,
+    goalGuidance(goal),
     "Chương trình: Toán phổ thông Việt Nam, bộ sách Kết nối tri thức với cuộc sống. Dùng đúng thuật ngữ, ký hiệu và cách trình bày của bộ sách này.",
     grade
       ? `Ưu tiên chỉ dùng kiến thức đã học đến hết lớp ${grade}; ví dụ học sinh tiểu học không dùng phương trình có ẩn x mà giải bằng phương pháp số học. Nếu bài BẮT BUỘC phải dùng kiến thức lớp cao hơn, vẫn giải (không từ chối), giải thích thật dễ hiểu và nói rõ bài thuộc kiến thức lớp mấy.`

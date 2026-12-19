@@ -11,7 +11,7 @@ const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 const PUBLIC = ["/dang-nhap", "/dang-ky", "/dieu-khoan", "/quyen-rieng-tu", "/phu-huynh/dong-y?token=khong-hop-le"];
-const SIGNED_IN = ["/", "/bat-dau", "/bai-giai", "/hoi-dap", "/trac-nghiem", "/trac-nghiem/tao", "/tai-khoan"];
+const SIGNED_IN = ["/", "/bat-dau", "/bai-giai", "/hoi-dap", "/trac-nghiem", "/trac-nghiem/tao", "/tien-do", "/tai-khoan"];
 const ADMIN = [
   "/quan-tri",
   "/quan-tri/nguoi-dung",

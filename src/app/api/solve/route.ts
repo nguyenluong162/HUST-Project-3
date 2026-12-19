@@ -22,6 +22,7 @@ export async function POST(req: Request) {
       problemText: body.data.problemText,
       grade: body.data.grade ?? user.profile.grade,
       addressForm: user.profile.addressForm,
+      goal: user.profile.goal,
     });
     return Response.json(view, { status: 201 });
   });

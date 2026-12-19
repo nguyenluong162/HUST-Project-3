@@ -73,7 +73,7 @@ export async function getConversation(userId: string, id: string): Promise<Conve
  * và được gemma-latency đặt tiêu đề sau câu trả lời đầu tiên. Trừ 1 tin nhắn hỏi đáp.
  */
 export async function streamChatTurn(
-  user: { id: string; profile: { grade: number; addressForm: "minh-ban" | "thay-em" } },
+  user: { id: string; profile: { grade: number; addressForm: "minh-ban" | "thay-em"; goal: string | null } },
   input: { conversationId: string; text: string; grade: number },
 ): Promise<Response> {
   const text = input.text.trim();
@@ -127,7 +127,7 @@ export async function streamChatTurn(
 
   const result = streamText({
     model: model("response"),
-    instructions: P.chatPrompt({ grade: input.grade, addressForm: user.profile.addressForm }),
+    instructions: P.chatPrompt({ grade: input.grade, addressForm: user.profile.addressForm, goal: user.profile.goal }),
     messages,
     maxOutputTokens: 2000,
     // Proxy treo thì báo lỗi (và hoàn lượt) thay vì để học sinh chờ mãi

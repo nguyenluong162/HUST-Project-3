@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavIcon, type IconName } from "./nav-icons";
 
-export type NavKey = "solve" | "quiz" | "ask" | "account" | "admin";
+export type NavKey = "solve" | "quiz" | "ask" | "progress" | "account" | "admin";
 
 const NAV: { key: NavKey; href: string; label: string; short: string; icon: IconName }[] = [
   { key: "solve", href: "/", label: "Giải bài", short: "Giải bài", icon: "solve" },
   { key: "quiz", href: "/trac-nghiem", label: "Trắc nghiệm", short: "Trắc n.", icon: "quiz" },
   { key: "ask", href: "/hoi-dap", label: "Hỏi đáp", short: "Hỏi đáp", icon: "ask" },
+  { key: "progress", href: "/tien-do", label: "Tiến độ", short: "Tiến độ", icon: "progress" },
 ];
 
 const SOON: { label: string; icon: IconName }[] = [
   { label: "Flashcard", icon: "cards" },
-  { label: "Tiến độ", icon: "progress" },
 ];
 
 function Logo({ className = "" }: { className?: string }) {
@@ -176,7 +176,7 @@ export function ShellFrame({
       <nav
         aria-label="Chuyển nhanh"
         hidden={keyboard}
-        className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-3 border-t-2 border-ink bg-paper sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-4 border-t-2 border-ink bg-paper sm:hidden"
       >
         {NAV.map((n) => {
           const on = active === n.key;

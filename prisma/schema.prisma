@@ -421,10 +421,12 @@ model TopicMastery {
   user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   topicId   String
   topic     CurriculumTopic @relation(fields: [topicId], references: [id])
-  score     Float           @default(0)
+  score     Float           @default(0) // 0–1, xem src/lib/mastery/core.ts
+  evidence  Float           @default(0) // tổng trọng số bằng chứng đã tính (số câu trắc nghiệm, mỗi bài giải tính 2)
   updatedAt DateTime        @updatedAt
 
   @@id([userId, topicId])
+  @@index([userId, score])
 }
 
 model Feedback {

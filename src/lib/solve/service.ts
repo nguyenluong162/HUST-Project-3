@@ -20,6 +20,7 @@ import { consumeQuota, refundQuota, withQuota } from "@/lib/billing/quota";
 import { AppError } from "@/lib/errors";
 import { assertSafeInput, safeOutput } from "@/lib/ai/moderation";
 import { myRatings } from "@/lib/feedback/service";
+import { recordSolveOutcome } from "@/lib/mastery/service";
 import type { Rating } from "@/lib/feedback/reasons";
 import { pageInfo, SOLVE_FILTERS, type SolveFilter } from "./list-params";
 import { answerKey, findLeaks, maskLeaks, mentionsAnswer, type AnswerKey } from "./leak";
@@ -36,10 +37,11 @@ export const STEP_MAX_CHARS = 2000;
 
 export class SolveError extends AppError {}
 
-/** Ngữ cảnh người học lấy từ hồ sơ (lớp, cách xưng hô). */
+/** Ngữ cảnh người học lấy từ hồ sơ (lớp, cách xưng hô, mục tiêu học). */
 export interface Learner {
   grade?: number;
   addressForm?: P.AddressForm;
+  goal?: string | null;
 }
 
 // ---------- Kiểu dữ liệu trả cho giao diện (không bao giờ chứa kế hoạch giải) ----------
@@ -68,18 +70,19 @@ export interface SolveSessionView {
 }
 
 type SessionWithMessages = Prisma.SolveSessionGetPayload<{
-  include: { messages: true; user: { select: { profile: { select: { addressForm: true } } } } };
+  include: { messages: true; user: { select: { profile: { select: { addressForm: true; goal: true } } } } };
 }>;
 
 const SESSION_INCLUDE = {
   messages: { orderBy: { createdAt: "asc" } },
-  user: { select: { profile: { select: { addressForm: true } } } },
+  user: { select: { profile: { select: { addressForm: true, goal: true } } } },
 } satisfies Prisma.SolveSessionInclude;
 
 function learnerOf(s: SessionWithMessages): Learner {
   return {
     grade: s.grade ?? undefined,
     addressForm: s.user.profile?.addressForm === "thay-em" ? "thay-em" : "minh-ban",
+    goal: s.user.profile?.goal ?? null,
   };
 }
 
@@ -199,7 +202,7 @@ export async function getSessionView(userId: string | null, id: string): Promise
 /** FR-SOLVE-05, FR-SOLVE-06: phân loại đề rồi lập kế hoạch giải ẩn. Trừ 1 lượt giải bài (hoàn lại nếu lỗi). */
 export async function createSession(
   userId: string,
-  input: { problemText: string; grade?: number; addressForm?: P.AddressForm },
+  input: { problemText: string } & Learner,
 ): Promise<SolveSessionView> {
   const problemText = input.problemText.trim();
   if (problemText.length < 3) throw new SolveError("problem_too_short", 400, "Đề bài quá ngắn.");
@@ -243,7 +246,7 @@ export async function classifyProblem(
 
 async function createSessionUnmetered(
   userId: string,
-  input: { problemText: string; grade?: number; addressForm?: P.AddressForm },
+  input: { problemText: string } & Learner,
 ): Promise<SolveSessionView> {
   const { problemText } = input;
   const { classification, topic } = await classifyProblem(userId, problemText, input.grade);
@@ -266,7 +269,7 @@ async function createSessionUnmetered(
     tracked({ userId, model: modelId("plan"), purpose: "plan" }, () =>
       generateText({
         model: model("plan"),
-        instructions: `${P.planPrompt({ grade: planGrade, addressForm: input.addressForm })}\n\n${jsonInstruction(solutionPlanSchema, EXAMPLES.solutionPlan)}`,
+        instructions: `${P.planPrompt({ grade: planGrade, addressForm: input.addressForm, goal: input.goal })}\n\n${jsonInstruction(solutionPlanSchema, EXAMPLES.solutionPlan)}`,
         prompt: P.wrap("de_bai", problemText),
         output: Output.object({ schema: solutionPlanSchema }),
         maxOutputTokens: 2000,
@@ -413,12 +416,16 @@ export async function reviewStep(
         meta: { verdict: review.verdict, errorType: review.error_type, solved, ...leakMeta, ...(out.blocked ? { moderated: true } : {}) },
       },
     });
-    if (solved) await tx.solveSession.update({ where: { id }, data: { status: "solved" } });
-    return [user, fb];
+    // Chỉ chuyển từ "open": hai lần gửi cùng lúc thì chỉ một lần được tính là giải xong
+    const closed = solved
+      ? (await tx.solveSession.updateMany({ where: { id, status: "open" }, data: { status: "solved" } })).count === 1
+      : false;
+    return { pair: [user, fb], closed };
   });
+  if (created.closed) await recordSolveOutcome(userId, { topicId: s.topicId, status: "solved", hintsUsed: s.hintsUsed });
 
   return {
-    messages: created.map(toMessageView),
+    messages: created.pair.map(toMessageView),
     status: solved ? "solved" : "open",
     finalAnswer: solved ? plan.final_answer : null,
   };
@@ -466,7 +473,7 @@ export async function streamSolution(userId: string, id: string): Promise<Respon
       if (!text.trim()) return;
       // Đã stream cho học sinh; bị chặn thì bản lưu (xem lại) là câu thay thế
       const out = await safeOutput(userId, text);
-      await db().$transaction([
+      const [, revealed] = await db().$transaction([
         db().message.create({
           data: {
             id: messageId,
@@ -480,6 +487,8 @@ export async function streamSolution(userId: string, id: string): Promise<Respon
         }),
         db().solveSession.updateMany({ where: { id, status: "open" }, data: { status: "revealed" } }),
       ]);
+      // Xem lời giải khi chưa tự giải xong (FR-PROG-02); hintsUsed lấy lúc mở phiên, lúc này không còn đổi được
+      if (revealed.count === 1) await recordSolveOutcome(userId, { topicId: s.topicId, status: "revealed", hintsUsed: s.hintsUsed });
     },
   });
   // Chạy hết stream và lưu kết quả kể cả khi học sinh tải lại trang giữa chừng
