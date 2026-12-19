@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEvidence, MASTERY_MEMORY, masteryLevel, quizEvidence, replay, solveEvidence, weakest } from "./core";
+import { applyEvidence, MASTERY_MEMORY, masteryLevel, quizEvidence, replay, solveEvidence, suggestedDifficulty, weakest } from "./core";
 
 describe("applyEvidence", () => {
   it("bằng chứng đầu tiên là điểm luôn, không bị kéo về 0", () => {
@@ -91,5 +91,14 @@ describe("masteryLevel", () => {
     expect(masteryLevel({ score: 0.49, evidence: 3 })).toBe("can-luyen");
     expect(masteryLevel({ score: 0.5, evidence: 3 })).toBe("kha");
     expect(masteryLevel({ score: 0.8, evidence: 3 })).toBe("vung");
+  });
+});
+
+describe("suggestedDifficulty", () => {
+  it("yếu thì dễ, khá thì trung bình, gần vững thì khó", () => {
+    expect(suggestedDifficulty(0.2)).toBe("de");
+    expect(suggestedDifficulty(0.4)).toBe("trung-binh");
+    expect(suggestedDifficulty(0.69)).toBe("trung-binh");
+    expect(suggestedDifficulty(0.7)).toBe("kho");
   });
 });

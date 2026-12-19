@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ConsentBanner } from "@/components/consent-banner";
+import { PracticeSuggestion } from "@/components/practice-suggestion";
 import { hasLiveConsentRequest } from "@/lib/account/consent";
 import { consentPending } from "@/lib/account/profile";
 import { requirePageUser } from "@/lib/session";
@@ -26,6 +27,12 @@ async function HomeContent() {
   return (
     <>
       {pending && <ConsentBanner parentEmail={parentEmail} sent={sent} />}
+      {/* Gợi ý luyện (FR-PROG-03) ở phần trống phía trên; tải riêng để không làm chậm khung đề */}
+      {!pending && (
+        <Suspense fallback={null}>
+          <PracticeSuggestion userId={user.id} grade={user.profile!.grade} />
+        </Suspense>
+      )}
       {/* Lời chào và khung đề dồn xuống đáy, trong tầm ngón cái */}
       <span className="flex-1" />
       <h1 className="display text-[3rem] sm:text-[4.5rem]">

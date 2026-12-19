@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
-import { LEVEL_LABEL, MIN_EVIDENCE } from "@/lib/mastery/core";
+import { LEVEL_LABEL, MIN_EVIDENCE, practiceHref } from "@/lib/mastery/core";
 import { gradeProgress, type LessonProgress } from "@/lib/mastery/service";
 import { requirePageUser } from "@/lib/session";
 
@@ -77,7 +77,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
                   <Level lesson={l} />
                 </div>
                 <div className="flex flex-none items-center pr-3">
-                  <Link href={`/trac-nghiem/tao?bai=${l.id}`} className="btn btn-sm">
+                  <Link href={practiceHref(l.id, l.score)} className="btn btn-sm">
                     Luyện<span className="sr-only"> bài {l.title}</span>
                   </Link>
                 </div>

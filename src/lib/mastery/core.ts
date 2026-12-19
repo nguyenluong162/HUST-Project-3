@@ -118,3 +118,19 @@ export function masteryLevel(m: MasteryState | null | undefined): MasteryLevel {
   if (m.score < 0.8) return "kha";
   return "vung";
 }
+
+export type QuizDifficulty = "de" | "trung-binh" | "kho";
+
+/** Độ khó đề luyện gợi ý theo điểm (FR-PROG-03): yếu thì củng cố bằng câu dễ, khá thì nâng dần. */
+export function suggestedDifficulty(score: number): QuizDifficulty {
+  if (score < 0.4) return "de";
+  if (score < 0.7) return "trung-binh";
+  return "kho";
+}
+
+/** Link tạo đề luyện cho một bài, chọn sẵn bài và độ khó (/trac-nghiem/tao?bai=…&do-kho=…). */
+export function practiceHref(topicId: string, score: number | null) {
+  const q = new URLSearchParams({ bai: topicId });
+  if (score !== null) q.set("do-kho", suggestedDifficulty(score));
+  return `/trac-nghiem/tao?${q}`;
+}

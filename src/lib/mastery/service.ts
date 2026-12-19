@@ -2,7 +2,7 @@ import "server-only";
 import { groupByChapter } from "@/lib/curriculum/parse";
 import { listTopics } from "@/lib/curriculum/service";
 import { db } from "@/lib/db";
-import { applyEvidence, masteryLevel, quizEvidence, solveEvidence, weakest, type Evidence, type MasteryLevel } from "./core";
+import { applyEvidence, masteryLevel, quizEvidence, solveEvidence, suggestedDifficulty, weakest, type Evidence, type MasteryLevel, type QuizDifficulty } from "./core";
 
 /**
  * Ghi mức thành thạo (FR-PROG-02) sau mỗi lần làm trắc nghiệm hoặc kết thúc một bài giải.
@@ -140,5 +140,39 @@ export async function gradeProgress(userId: string, grade: number, profileGrade:
     weakest: weakest(lessons.map((l) => ({ ...l, score: l.score ?? 0 }))).filter((l) => l.level === "can-luyen" || l.level === "kha"),
     practiced: lessons.filter((l) => l.evidence > 0).length,
     total: lessons.length,
+  };
+}
+
+// ---------- Gợi ý luyện ở trang chủ (FR-PROG-03) ----------
+
+export interface PracticeSuggestion {
+  topicId: string;
+  lessonNo: number;
+  title: string;
+  score: number;
+  level: MasteryLevel;
+  difficulty: QuizDifficulty;
+}
+
+/**
+ * Bài nên luyện hôm nay: bài yếu nhất của lớp này mà học sinh đã luyện đủ để đánh giá, chưa vững.
+ * Không có thì null (học sinh mới, hoặc mọi bài đều vững): trang chủ không hiện gì.
+ */
+export async function practiceSuggestion(userId: string, grade: number): Promise<PracticeSuggestion | null> {
+  const rows = await db().topicMastery.findMany({
+    where: { userId, topic: { grade, hiddenAt: null } },
+    select: { topicId: true, score: true, evidence: true, topic: { select: { lessonNo: true, title: true } } },
+  });
+  const pick = weakest(rows, 1)[0];
+  if (!pick) return null;
+  const level = masteryLevel(pick);
+  if (level === "vung") return null;
+  return {
+    topicId: pick.topicId,
+    lessonNo: pick.topic.lessonNo,
+    title: pick.topic.title,
+    score: pick.score,
+    level,
+    difficulty: suggestedDifficulty(pick.score),
   };
 }

@@ -38,11 +38,14 @@ interface Lesson {
 export function QuizCreator({
   defaultGrade,
   initialTopic,
+  initialDifficulty,
   topics,
 }: {
   defaultGrade: number;
   /** Bài chọn sẵn (từ trang Tiến độ) */
   initialTopic?: Lesson;
+  /** Độ khó chọn sẵn (gợi ý theo mức thành thạo) */
+  initialDifficulty?: (typeof DIFFICULTIES)[number][0];
   topics: Lesson[];
 }) {
   const router = useRouter();
@@ -51,7 +54,7 @@ export function QuizCreator({
   // Bài trong danh mục SGK (C5); sửa ô chủ đề khác tên bài thì thành tự nhập
   const [topicId, setTopicId] = useState(initialTopic?.id ?? "");
   const chapters = useMemo(() => groupByChapter(topics.filter((t) => t.grade === grade)), [topics, grade]);
-  const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number][0]>("trung-binh");
+  const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number][0]>(initialDifficulty ?? "trung-binh");
   const [count, setCount] = useState(10);
   const [timer, setTimer] = useState(0); // chỉ số trong TIMERS
   const [progress, setProgress] = useState<Progress | null>(null);
