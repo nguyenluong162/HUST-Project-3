@@ -7,8 +7,8 @@ import { requireApiUser } from "@/lib/session";
 
 export const maxDuration = 300;
 
+// Không nhận lớp từ trình duyệt: đề luôn theo lớp trong hồ sơ, học sinh đổi lớp ở trang Tài khoản
 const bodySchema = z.object({
-  grade: z.number().int().min(1).max(12),
   topic: z.string().trim().min(2).max(200),
   topicId: z.string().min(1).max(64).nullable().optional(),
   difficulty: z.enum(["de", "trung-binh", "kho"]),
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
           if (open) controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
         };
         try {
-          const r = await createQuiz(user.id, body.data, (p) => send({ type: "progress", ...p }));
+          const r = await createQuiz(user.id, { ...body.data, grade: user.profile.grade }, (p) => send({ type: "progress", ...p }));
           send({ type: "done", ...r });
         } catch (e) {
           if (!(e instanceof AppError)) console.error("[quiz]", e);

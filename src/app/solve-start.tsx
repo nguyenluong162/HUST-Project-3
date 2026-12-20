@@ -3,13 +3,12 @@
 import { ErrorNotice } from "@/components/error-notice";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { GradeSelect } from "@/components/grade-select";
 import { Markdown } from "@/components/markdown";
 import { useOcr } from "@/components/use-ocr";
 
-export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: number; imageAllowed: boolean }) {
+/** `grade`: lớp trong hồ sơ, cố định (đổi ở trang Tài khoản). */
+export function SolveStart({ grade, imageAllowed }: { grade: number; imageAllowed: boolean }) {
   const router = useRouter();
-  const [grade, setGrade] = useState(defaultGrade);
   const [problem, setProblem] = useState("");
   const [fromImage, setFromImage] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -34,7 +33,7 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
       const res = await fetch("/api/solve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ problemText, grade }),
+        body: JSON.stringify({ problemText }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message ?? "Không bắt đầu được, bạn thử lại nhé.");
@@ -61,7 +60,9 @@ export function SolveStart({ defaultGrade, imageAllowed }: { defaultGrade: numbe
           <label htmlFor="problem" className="display text-lg">
             Đề bài
           </label>
-          <GradeSelect value={grade} onChange={setGrade} />
+          <span className="tag" title="Đổi lớp ở trang Tài khoản">
+            Lớp {grade}
+          </span>
         </div>
         <textarea
           id="problem"

@@ -42,7 +42,7 @@ async function HomeContent() {
         Chụp hoặc gõ đề. Mình gợi ý từng bước để bạn tự giải, bí quá mới xem lời giải.
       </p>
       <div className="sticky bottom-[var(--dock,0px)] pb-4 sm:pb-6">
-        <SolveStart defaultGrade={user.profile!.grade} imageAllowed={!pending} />
+        <SolveStart grade={user.profile!.grade} imageAllowed={!pending} />
       </div>
     </>
   );

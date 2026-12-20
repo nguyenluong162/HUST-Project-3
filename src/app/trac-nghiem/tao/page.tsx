@@ -21,7 +21,9 @@ export default function CreateQuizPage({ searchParams }: PageProps<"/trac-nghiem
 
 async function Content({ searchParams }: { searchParams: PageProps<"/trac-nghiem/tao">["searchParams"] }) {
   const user = await requirePageUser();
-  const topics = await listTopics();
+  // Đề luôn theo lớp trong hồ sơ; chỉ đưa bài của lớp đó, ?bai= của lớp khác thì bỏ qua
+  const grade = user.profile!.grade;
+  const topics = await listTopics([grade]);
   const params = await searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const initial = topics.find((t) => t.id === first(params.bai));
@@ -34,7 +36,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/trac-nghiem
       </Link>
       <h1 className="display text-[2.25rem] sm:text-5xl">Tạo đề</h1>
       <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Chọn chủ đề, gia sư soạn đề và kiểm tra lại từng đáp án trước khi giao.</p>
-      <QuizCreator key={`${initial?.id ?? ""}-${difficulty ?? ""}`} defaultGrade={initial?.grade ?? user.profile!.grade} initialTopic={initial} initialDifficulty={difficulty} topics={topics} />
+      <QuizCreator key={`${initial?.id ?? ""}-${difficulty ?? ""}`} grade={grade} initialTopic={initial} initialDifficulty={difficulty} topics={topics} />
     </>
   );
 }

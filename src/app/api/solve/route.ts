@@ -6,9 +6,9 @@ import { createSession, PROBLEM_MAX_CHARS } from "@/lib/solve/service";
 
 export const maxDuration = 60;
 
+// Không nhận lớp từ trình duyệt: luôn theo lớp trong hồ sơ, học sinh đổi lớp ở trang Tài khoản
 const bodySchema = z.object({
   problemText: z.string().min(1).max(PROBLEM_MAX_CHARS),
-  grade: z.number().int().min(1).max(12).optional(),
 });
 
 /** Tạo phiên giải bài từ đề đã xác nhận (FR-SOLVE-03/05/06). Trừ 1 lượt giải bài. */
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     await limitAiCalls(user.id);
     const view = await createSession(user.id, {
       problemText: body.data.problemText,
-      grade: body.data.grade ?? user.profile.grade,
+      grade: user.profile.grade,
       addressForm: user.profile.addressForm,
       goal: user.profile.goal,
     });

@@ -30,6 +30,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
   const profileGrade = user.profile!.grade;
   const grade = parseGrade((await searchParams).lop) ?? profileGrade;
   const data = await gradeProgress(user.id, grade, profileGrade);
+  const canPractice = grade === profileGrade;
   const grades = data.grades.includes(grade) ? data.grades : [...data.grades, grade].sort((a, b) => a - b);
 
   return (
@@ -66,7 +67,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
         {data.toPractice.length > 0 ? (
           <ul className="panel">
             {data.toPractice.map((l) => {
-              const d = detailOf(l);
+              const d = detailOf(l, canPractice);
               return (
                 <li key={l.id} className="flex items-stretch [&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule">
                   <LessonButton detail={d} className="flex min-w-0 flex-1 items-stretch hover:bg-wash">
@@ -82,11 +83,13 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
                       <MasteryMeter detail={d} />
                     </span>
                   </LessonButton>
-                  <span className="flex flex-none items-center px-3">
-                    <Link href={d.href} className="btn btn-sm">
-                      Luyện<span className="sr-only"> bài {l.title}</span>
-                    </Link>
-                  </span>
+                  {d.href && (
+                    <span className="flex flex-none items-center px-3">
+                      <Link href={d.href} className="btn btn-sm">
+                        Luyện<span className="sr-only"> bài {l.title}</span>
+                      </Link>
+                    </span>
+                  )}
                 </li>
               );
             })}
@@ -140,13 +143,13 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
                     {c.lessons.map((l) => (
                       <li key={l.id} className="[&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule">
                         <LessonButton
-                          detail={detailOf(l)}
+                          detail={detailOf(l, canPractice)}
                           className="flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 hover:bg-wash"
                         >
                           <span className={`min-w-0 flex-1 basis-48 text-sm ${l.sessions > 0 ? "" : "text-ink-soft"}`}>
                             Bài {l.lessonNo}. {l.title}
                           </span>
-                          <MasteryMeter detail={detailOf(l)} />
+                          <MasteryMeter detail={detailOf(l, canPractice)} />
                         </LessonButton>
                       </li>
                     ))}
@@ -193,7 +196,7 @@ const CEILINGS = [
 ];
 
 /** Dữ liệu thuần cho hàng và modal của một bài. */
-function detailOf(l: LessonProgress): LessonDetail {
+function detailOf(l: LessonProgress, canPractice: boolean): LessonDetail {
   const practiced = l.sessions > 0;
   return {
     id: l.id,
@@ -209,7 +212,8 @@ function detailOf(l: LessonProgress): LessonDetail {
     accuracy: l.evidence > 0 ? pct(l.score) : null,
     evidence: l.evidence,
     hint: progressHint(l),
-    href: practiceHref(l.id, practiced ? l : null),
+    // Đề chỉ tạo theo lớp trong hồ sơ: bài của lớp khác thì chỉ xem lại, không có nút luyện
+    href: canPractice ? practiceHref(l.id, practiced ? l : null) : null,
     difficultyLabel: practiced ? DIFFICULTY_LABEL[suggestedDifficulty(l)] : null,
     ceilings: CEILINGS,
   };

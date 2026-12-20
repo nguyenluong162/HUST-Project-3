@@ -23,7 +23,8 @@ export interface LessonDetail {
   /** Số câu (bài giải tính 2) đã dùng để tính độ chính xác */
   evidence: number;
   hint: string | null;
-  href: string;
+  /** Link tạo đề luyện; null khi bài thuộc lớp khác lớp trong hồ sơ (chỉ xem lại) */
+  href: string | null;
   difficultyLabel: string | null;
   /** Mốc trần theo độ khó, 0–100, để vẽ vạch mốc trên thanh lớn */
   ceilings: { label: string; percent: number }[];
@@ -150,13 +151,25 @@ function LessonDetailView({ detail: d, titleId, onClose }: { detail: LessonDetai
         </p>
       )}
 
+      {!d.href && (
+        <p className="mx-4 mt-4 text-xs text-ink-soft">
+          Bài này thuộc lớp khác lớp trong hồ sơ của bạn nên chỉ xem lại được. Đề luyện tạo theo lớp đang học; đổi lớp ở trang{" "}
+          <Link href="/tai-khoan" className="link">
+            Tài khoản
+          </Link>
+          .
+        </p>
+      )}
+
       <footer className="flex items-center justify-end gap-2 px-4 py-4">
         <button type="button" onClick={onClose} className="btn">
           Đóng
         </button>
-        <Link href={d.href} className="btn btn-primary flex-1 sm:flex-none">
-          Luyện{d.difficultyLabel ? ` đề ${d.difficultyLabel.toLowerCase()}` : ""}
-        </Link>
+        {d.href && (
+          <Link href={d.href} className="btn btn-primary flex-1 sm:flex-none">
+            Luyện{d.difficultyLabel ? ` đề ${d.difficultyLabel.toLowerCase()}` : ""}
+          </Link>
+        )}
       </footer>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { ErrorNotice } from "@/components/error-notice";
 import { groupByChapter } from "@/lib/curriculum/parse";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -36,12 +37,13 @@ interface Lesson {
 }
 
 export function QuizCreator({
-  defaultGrade,
+  grade,
   initialTopic,
   initialDifficulty,
   topics,
 }: {
-  defaultGrade: number;
+  /** Lớp trong hồ sơ: cố định, đổi ở trang Tài khoản */
+  grade: number;
   /** Bài chọn sẵn (từ trang Tiến độ) */
   initialTopic?: Lesson;
   /** Độ khó chọn sẵn (gợi ý theo mức thành thạo) */
@@ -49,7 +51,6 @@ export function QuizCreator({
   topics: Lesson[];
 }) {
   const router = useRouter();
-  const [grade, setGrade] = useState(defaultGrade);
   const [topic, setTopic] = useState(initialTopic?.title ?? "");
   // Bài trong danh mục SGK (C5); sửa ô chủ đề khác tên bài thì thành tự nhập
   const [topicId, setTopicId] = useState(initialTopic?.id ?? "");
@@ -69,7 +70,7 @@ export function QuizCreator({
       const res = await fetch("/api/quizzes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ grade, topic: topic.trim(), topicId: topicId || null, difficulty, count, timeLimitS: TIMERS[timer][1] }),
+        body: JSON.stringify({ topic: topic.trim(), topicId: topicId || null, difficulty, count, timeLimitS: TIMERS[timer][1] }),
       });
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => null);
@@ -107,24 +108,14 @@ export function QuizCreator({
 
   return (
     <form onSubmit={create} className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <label className="flex flex-col gap-1.5">
-          <span className="field-label">Lớp</span>
-          <select
-            value={grade}
-            onChange={(e) => {
-              setGrade(Number(e.target.value));
-              setTopicId(""); // bài thuộc lớp cũ
-            }}
-            className={field}
-          >
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
-              <option key={g} value={g}>
-                Lớp {g}
-              </option>
-            ))}
-          </select>
-        </label>
+      <p className="text-sm text-ink-soft">
+        Đề theo chương trình <span className="font-semibold text-ink">Toán {grade}</span>. Muốn đổi lớp, vào{" "}
+        <Link href="/tai-khoan" className="link">
+          Tài khoản
+        </Link>
+        .
+      </p>
+      <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1.5">
           <span className="field-label">Số câu</span>
           <select value={count} onChange={(e) => setCount(Number(e.target.value))} className={field}>
@@ -135,7 +126,7 @@ export function QuizCreator({
             ))}
           </select>
         </label>
-        <label className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
+        <label className="flex flex-col gap-1.5">
           <span className="field-label">Thời gian</span>
           <select value={timer} onChange={(e) => setTimer(Number(e.target.value))} className={field}>
             {TIMERS.map(([label], i) => (
