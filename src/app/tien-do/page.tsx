@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
-import { LEVEL_LABEL, MIN_EVIDENCE, practiceHref } from "@/lib/mastery/core";
+import { DIFFICULTY_LABEL } from "@/lib/ai/prompts";
+import { CEILING, describeLast, progressPercent, LEVEL_LABEL, practiceHref, progressHint, suggestedDifficulty } from "@/lib/mastery/core";
 import { gradeProgress, type LessonProgress } from "@/lib/mastery/service";
 import { requirePageUser } from "@/lib/session";
+import { LessonButton, MasteryMeter, type LessonDetail } from "./lesson-dialog";
 
 /** Tiến độ học: mức thành thạo theo chương/bài của một lớp và 3 bài yếu nhất (FR-PROG-02). ?lop=N để xem lớp khác. */
 export default function ProgressPage({ searchParams }: PageProps<"/tien-do">) {
@@ -34,7 +36,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
     <>
       <h1 className="display text-[2.25rem] sm:text-5xl">Tiến độ</h1>
       <p className="mt-2 text-[0.9375rem] text-ink-soft">
-        Mức thành thạo từng bài của Toán {grade}, tính từ bài trắc nghiệm và bài giải của bạn.
+        Mức thành thạo từng bài của Toán {grade}, tăng dần qua mỗi lần bạn làm trắc nghiệm hoặc giải bài. Bấm vào một bài để xem chi tiết.
       </p>
 
       {grades.length > 1 && (
@@ -61,28 +63,33 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
         <h2 id="can-luyen" className="display mb-4 text-2xl">
           Nên luyện thêm
         </h2>
-        {data.weakest.length > 0 ? (
+        {data.toPractice.length > 0 ? (
           <ul className="panel">
-            {data.weakest.map((l) => (
-              <li key={l.id} className="flex items-stretch [&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule">
-                <span className="display grid w-12 flex-none place-items-center border-r-2 border-ink text-lg" aria-hidden>
-                  {l.lessonNo}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-1 px-3 py-2.5">
-                  <span className="text-sm font-semibold">
-                    <span className="sr-only">Bài {l.lessonNo}. </span>
-                    {l.title}
+            {data.toPractice.map((l) => {
+              const d = detailOf(l);
+              return (
+                <li key={l.id} className="flex items-stretch [&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule">
+                  <LessonButton detail={d} className="flex min-w-0 flex-1 items-stretch hover:bg-wash">
+                    <span className="display grid w-12 flex-none place-items-center border-r-2 border-ink text-lg" aria-hidden>
+                      {l.lessonNo}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-1 px-3 py-2.5">
+                      <span className="text-sm font-semibold">
+                        <span className="sr-only">Bài {l.lessonNo}. </span>
+                        {l.title}
+                      </span>
+                      <span className="truncate text-xs text-ink-soft">{l.chapter}</span>
+                      <MasteryMeter detail={d} />
+                    </span>
+                  </LessonButton>
+                  <span className="flex flex-none items-center px-3">
+                    <Link href={d.href} className="btn btn-sm">
+                      Luyện<span className="sr-only"> bài {l.title}</span>
+                    </Link>
                   </span>
-                  <span className="truncate text-xs text-ink-soft">{l.chapter}</span>
-                  <Level lesson={l} />
-                </div>
-                <div className="flex flex-none items-center pr-3">
-                  <Link href={practiceHref(l.id, l.score)} className="btn btn-sm">
-                    Luyện<span className="sr-only"> bài {l.title}</span>
-                  </Link>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="border-2 border-dashed border-rule bg-paper px-4 py-3 text-sm">
@@ -95,7 +102,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
                 chọn theo bài trong SGK, hoặc giải bài tập, để gia sư biết bạn cần luyện gì.
               </>
             ) : (
-              "Chưa có bài nào cần luyện thêm. Bài nào mới luyện ít, bạn làm thêm vài câu để gia sư đánh giá chính xác hơn."
+              "Mọi bài bạn đã luyện đều Vững. Hãy chọn một bài mới trong danh sách dưới đây."
             )}
           </p>
         )}
@@ -107,7 +114,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
             Theo chương
           </h2>
           <span className="text-sm text-ink-soft">
-            Đã luyện {data.practiced}/{data.total} bài
+            Đã luyện {data.practiced}/{data.total} bài · Vững {data.mastered}
           </span>
         </div>
         {data.chapters.length === 0 ? (
@@ -115,7 +122,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
         ) : (
           <div className="flex flex-col gap-4">
             {data.chapters.map((c) => {
-              const practiced = c.lessons.filter((l) => l.evidence > 0).length;
+              const practiced = c.lessons.filter((l) => l.sessions > 0).length;
               return (
                 <details key={c.chapter} open={practiced > 0} className="panel group">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 py-2 hover:bg-wash [&::-webkit-details-marker]:hidden">
@@ -131,14 +138,16 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
                   </summary>
                   <ul className="border-t-2 border-ink">
                     {c.lessons.map((l) => (
-                      <li
-                        key={l.id}
-                        className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 [&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule"
-                      >
-                        <span className={`min-w-0 flex-1 basis-48 text-sm ${l.evidence > 0 ? "" : "text-ink-soft"}`}>
-                          Bài {l.lessonNo}. {l.title}
-                        </span>
-                        <Level lesson={l} />
+                      <li key={l.id} className="[&:not(:first-child)]:border-t-2 [&:not(:first-child)]:border-rule">
+                        <LessonButton
+                          detail={detailOf(l)}
+                          className="flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 hover:bg-wash"
+                        >
+                          <span className={`min-w-0 flex-1 basis-48 text-sm ${l.sessions > 0 ? "" : "text-ink-soft"}`}>
+                            Bài {l.lessonNo}. {l.title}
+                          </span>
+                          <MasteryMeter detail={detailOf(l)} />
+                        </LessonButton>
                       </li>
                     ))}
                   </ul>
@@ -149,30 +158,59 @@ async function Content({ searchParams }: { searchParams: PageProps<"/tien-do">["
         )}
       </section>
 
-      <p className="mt-10 border-2 border-dashed border-rule bg-paper px-4 py-3 text-xs text-ink-soft">
-        Cách tính: mỗi câu trắc nghiệm theo bài là một lần luyện; mỗi bài giải tính như hai câu, tự giải không cần gợi ý được
-        tính cao nhất, xem lời giải được tính thấp nhất. Lần luyện gần đây được tính nặng hơn, nên bạn tiến bộ thì mức sẽ lên.
-        Bài cần ít nhất {MIN_EVIDENCE} lần luyện mới được đánh giá.
-      </p>
+      <div className="mt-10 border-2 border-dashed border-rule bg-paper px-4 py-3 text-xs text-ink-soft">
+        <p className="font-semibold text-ink">Cách tính</p>
+        <ul className="mt-1 list-disc space-y-1 pl-4">
+          <li>
+            Mỗi đề trắc nghiệm hay mỗi bài giải là một lần luyện. Làm đúng thì tiến thêm một phần quãng đường còn lại,
+            làm sai thì lùi lại một ít. Lần đầu dù đúng hết cũng chỉ được khoảng 30%; cần khoảng 7 lần làm tốt đề Khó mới lên Vững.
+          </li>
+          <li>
+            Mỗi độ khó có mốc trần: chỉ làm đề Dễ thì dừng dưới {pct(CEILING.de)}%, đề Trung bình hay bài giải dừng dưới{" "}
+            {pct(CEILING["trung-binh"])}% ({LEVEL_LABEL.kha}). Muốn {LEVEL_LABEL.vung} phải làm tốt đề Khó.
+          </li>
+          <li>
+            Bài giải: tự giải xong không cần gợi ý được tính như làm đúng hết, mỗi gợi ý trừ một ít; xem lời giải tính như
+            làm sai. Từ lần thứ ba trong ngày ở cùng một bài, mỗi lần chỉ được tính một nửa, nên luyện rải ra nhiều ngày.
+          </li>
+          <li>
+            Mức: dưới 40% là {LEVEL_LABEL["moi-bat-dau"]}, từ 40% là {LEVEL_LABEL["tien-bo"]}, từ 70% là {LEVEL_LABEL.kha}, từ 90% là{" "}
+            {LEVEL_LABEL.vung}.
+          </li>
+        </ul>
+      </div>
     </>
   );
 }
 
-const CELLS = 5;
+const pct = (x: number) => Math.round(x * 100);
 
-/** Thang 5 ô (như ô đánh dấu gợi ý) và chữ mức; chữ mang nghĩa, thang chỉ để nhìn nhanh. */
-function Level({ lesson }: { lesson: LessonProgress }) {
-  if (lesson.level === "chua-luyen") return <span className="flex-none text-xs text-ink-soft">{LEVEL_LABEL["chua-luyen"]}</span>;
-  const rated = lesson.level !== "it-du-lieu";
-  const filled = rated ? Math.round((lesson.score ?? 0) * CELLS) : 0;
-  return (
-    <span className="flex flex-none items-center gap-2">
-      <span aria-hidden className="flex gap-0.5">
-        {Array.from({ length: CELLS }, (_, i) => (
-          <span key={i} className={`size-2.5 border-[1.5px] ${rated ? "border-ink" : "border-rule"} ${i < filled ? "bg-ink" : ""}`} />
-        ))}
-      </span>
-      <span className={`w-24 text-xs font-semibold ${rated ? "" : "text-ink-soft"}`}>{LEVEL_LABEL[lesson.level]}</span>
-    </span>
-  );
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", timeZone: "Asia/Ho_Chi_Minh" });
+
+const CEILINGS = [
+  { label: DIFFICULTY_LABEL.de, percent: pct(CEILING.de) },
+  { label: DIFFICULTY_LABEL["trung-binh"], percent: pct(CEILING["trung-binh"]) },
+];
+
+/** Dữ liệu thuần cho hàng và modal của một bài. */
+function detailOf(l: LessonProgress): LessonDetail {
+  const practiced = l.sessions > 0;
+  return {
+    id: l.id,
+    lessonNo: l.lessonNo,
+    title: l.title,
+    chapter: l.chapter,
+    levelLabel: LEVEL_LABEL[l.level],
+    practiced,
+    percent: progressPercent(l.progress),
+    sessions: l.sessions,
+    lastText: l.last ? describeLast(l.last) : null,
+    lastDate: l.lastAt ? DATE.format(l.lastAt) : null,
+    accuracy: l.evidence > 0 ? pct(l.score) : null,
+    evidence: l.evidence,
+    hint: progressHint(l),
+    href: practiceHref(l.id, practiced ? l : null),
+    difficultyLabel: practiced ? DIFFICULTY_LABEL[suggestedDifficulty(l)] : null,
+    ceilings: CEILINGS,
+  };
 }

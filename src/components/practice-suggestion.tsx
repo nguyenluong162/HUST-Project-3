@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { DIFFICULTY_LABEL } from "@/lib/ai/prompts";
-import { LEVEL_LABEL, practiceHref } from "@/lib/mastery/core";
+import { LEVEL_LABEL, practiceHref, progressPercent } from "@/lib/mastery/core";
 import { practiceSuggestion } from "@/lib/mastery/service";
 
 /**
  * "Hôm nay nên luyện" ở trang chủ (FR-PROG-03): một hàng gọn, không dùng cam (nút cam của trang là Gửi đề).
- * Chưa có bài nào đủ dữ liệu, hoặc mọi bài đều vững, thì không hiện gì.
+ * Chưa luyện bài nào, hoặc mọi bài đã luyện đều Vững, thì không hiện gì.
  */
 export async function PracticeSuggestion({ userId, grade }: { userId: string; grade: number }) {
   const s = await practiceSuggestion(userId, grade).catch((e) => {
@@ -27,11 +27,11 @@ export async function PracticeSuggestion({ userId, grade }: { userId: string; gr
           {s.title}
         </p>
         <p className="text-xs text-ink-soft">
-          {LEVEL_LABEL[s.level]} · đề {DIFFICULTY_LABEL[s.difficulty].toLowerCase()}
+          {LEVEL_LABEL[s.level]} · {progressPercent(s.progress)}% · gợi ý đề {DIFFICULTY_LABEL[s.difficulty].toLowerCase()}
         </p>
       </div>
       <div className="flex flex-none flex-col items-end justify-center gap-1 pr-3">
-        <Link href={practiceHref(s.topicId, s.score)} className="btn btn-sm">
+        <Link href={practiceHref(s.topicId, s)} className="btn btn-sm">
           Luyện<span className="sr-only"> bài {s.title}</span>
         </Link>
         <Link href="/tien-do" className="link text-xs">

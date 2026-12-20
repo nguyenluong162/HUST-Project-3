@@ -36,20 +36,20 @@ enum MessageRole {
 // ---------- Tài khoản ----------
 
 model User {
-  id            String    @id @default(cuid())
-  name          String    @default("")
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  role          Role      @default(student)
+  id              String    @id @default(cuid())
+  name            String    @default("")
+  email           String    @unique
+  emailVerified   Boolean   @default(false)
+  image           String?
+  role            Role      @default(student)
   /// Bị admin khoá (C2): không đăng nhập được, mọi phiên bị xoá
-  lockedAt      DateTime?
-  lockReason    String?
+  lockedAt        DateTime?
+  lockReason      String?
   /// Đồng ý điều khoản và chính sách quyền riêng tư (A3, NFR-SEC-07): thời điểm và phiên bản văn bản
   termsAcceptedAt DateTime?
   termsVersion    String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @default(now()) @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt
 
   // Better Auth
   sessions Session[]
@@ -417,13 +417,18 @@ model DocumentChunk {
 // ---------- Tiến độ, phản hồi, vận hành ----------
 
 model TopicMastery {
-  userId    String
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  topicId   String
-  topic     CurriculumTopic @relation(fields: [topicId], references: [id])
-  score     Float           @default(0) // 0–1, xem src/lib/mastery/core.ts
-  evidence  Float           @default(0) // tổng trọng số bằng chứng đã tính (số câu trắc nghiệm, mỗi bài giải tính 2)
-  updatedAt DateTime        @updatedAt
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId     String
+  topic       CurriculumTopic @relation(fields: [topicId], references: [id])
+  score       Float           @default(0) // độ chính xác gần đây 0–1, xem src/lib/mastery/core.ts
+  evidence    Float           @default(0) // tổng trọng số đã tính cho độ chính xác (số câu trắc nghiệm, mỗi bài giải tính 2)
+  progress    Float           @default(0) // tiến độ 0–1 (thanh %, mức hiển thị), tăng dần theo số lần luyện, có mốc trần theo độ khó
+  sessions    Int             @default(0) // số lần luyện: mỗi đề, mỗi bài giải là một lần
+  daySessions Int             @default(0) // số lần luyện trong ngày của lastAt (giờ Việt Nam), để giảm bước tiến khi làm dồn
+  lastAt      DateTime?
+  last        Json? // lần luyện gần nhất: { kind: "quiz", correct, total, difficulty } | { kind: "solve", status, hints }
+  updatedAt   DateTime        @updatedAt
 
   @@id([userId, topicId])
   @@index([userId, score])
@@ -478,19 +483,19 @@ model UsageLog {
 
 /// Lỗi máy chủ (F4): ghi từ instrumentation onRequestError, xem ở /quan-tri/loi, giữ 30 ngày
 model ServerError {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now())
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
   /// Gom nhóm các lỗi giống nhau: băm của tên lỗi + thông điệp + route
   fingerprint String
-  name      String
-  message   String
-  stack     String?
-  digest    String?
-  method    String
+  name        String
+  message     String
+  stack       String?
+  digest      String?
+  method      String
   /// Đường dẫn không kèm query string (tránh lưu dữ liệu cá nhân)
-  path      String
-  routePath String
-  routeType String
+  path        String
+  routePath   String
+  routeType   String
 
   @@index([createdAt])
   @@index([fingerprint, createdAt])

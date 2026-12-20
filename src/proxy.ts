@@ -38,6 +38,7 @@ export const config = {
     "/trac-nghiem/:path*",
     "/bat-dau",
     "/tai-khoan",
+    "/tien-do",
     "/quan-tri/:path*",
   ],
 };

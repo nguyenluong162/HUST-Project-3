@@ -9,7 +9,7 @@
  *   npm run mastery:rebuild -- --dry-run [email] Chỉ in kết quả, không ghi
  */
 import pg from "pg";
-import { quizEvidence, replay, solveEvidence } from "../src/lib/mastery/core.ts";
+import { progressPercent, quizEvidence, replay, solveEvidence } from "../src/lib/mastery/core.ts";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -26,7 +26,7 @@ try {
   let totalRows = 0;
   for (const user of users) {
     const { rows: attempts } = await client.query(
-      `SELECT a.answers, a."createdAt" AS at, q."topicId" AS "quizTopicId",
+      `SELECT a.answers, a."createdAt" AS at, q."topicId" AS "quizTopicId", q.difficulty,
               (SELECT json_agg(json_build_object('topicId', x."topicId", 'answerIndex', x."answerIndex", 'removed', x."hiddenAt" IS NOT NULL)
                         ORDER BY x.position)
                  FROM "Question" x WHERE x."quizId" = q.id) AS questions
@@ -42,16 +42,21 @@ try {
     );
 
     const events = [
-      ...attempts.map((a) => ({ at: a.at, evidence: quizEvidence(a.quizTopicId, a.questions ?? [], a.answers) })),
+      ...attempts.map((a) => ({
+        at: a.at,
+        evidence: quizEvidence({ topicId: a.quizTopicId, difficulty: a.difficulty }, a.questions ?? [], a.answers),
+      })),
       ...sessions.map((s) => ({ at: s.at, evidence: [solveEvidence(s)].filter(Boolean) })),
     ].sort((x, y) => x.at - y.at);
-    const state = replay(events.flatMap((e) => e.evidence));
+    const state = replay(events);
     totalRows += state.size;
 
     if (dryRun) {
       if (state.size) {
         console.log(`${user.email}:`);
-        for (const [topicId, m] of state) console.log(`  ${topicId}  ${m.score.toFixed(2)}  (${m.evidence})`);
+        for (const [topicId, m] of state) console.log(
+            `  ${topicId}  tiến độ ${progressPercent(m.progress)}% (${m.sessions} lần)  chính xác ${m.score.toFixed(2)} (${m.evidence} câu)`,
+          );
       }
       continue;
     }
@@ -60,8 +65,9 @@ try {
       await client.query('DELETE FROM "TopicMastery" WHERE "userId" = $1', [user.id]);
       for (const [topicId, m] of state) {
         await client.query(
-          `INSERT INTO "TopicMastery" ("userId", "topicId", score, evidence, "updatedAt") VALUES ($1, $2, $3, $4, now())`,
-          [user.id, topicId, m.score, m.evidence],
+          `INSERT INTO "TopicMastery" ("userId", "topicId", score, evidence, progress, sessions, "daySessions", "lastAt", last, "updatedAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())`,
+          [user.id, topicId, m.score, m.evidence, m.progress, m.sessions, m.daySessions, m.lastAt, JSON.stringify(m.last)],
         );
       }
       await client.query("COMMIT");
