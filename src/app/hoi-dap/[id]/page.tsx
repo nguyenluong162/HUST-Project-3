@@ -43,7 +43,7 @@ async function Conversation({ params }: { params: PageProps<"/hoi-dap/[id]">["pa
         key={c.id}
         conversationId={c.id}
         initialMessages={c.messages}
-        defaultGrade={c.grade ?? user.profile!.grade}
+        grade={user.profile!.grade}
         imageAllowed={!consentPending(user.profile)}
       />
     </>

@@ -4,7 +4,6 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { FeedbackBar } from "@/components/feedback-bar";
-import { GradeSelect } from "@/components/grade-select";
 import { Markdown } from "@/components/markdown";
 import { useOcr } from "@/components/use-ocr";
 
@@ -22,15 +21,15 @@ export interface TutorChatMessage {
 export function TutorChat({
   conversationId,
   initialMessages = [],
-  defaultGrade,
+  grade,
   imageAllowed,
 }: {
   conversationId: string;
   initialMessages?: TutorChatMessage[];
-  defaultGrade: number;
+  /** Lớp trong hồ sơ: cố định, đổi ở trang Tài khoản */
+  grade: number;
   imageAllowed: boolean;
 }) {
-  const [grade, setGrade] = useState(defaultGrade);
   const [input, setInput] = useState("");
   const ocr = useOcr();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -39,7 +38,7 @@ export function TutorChat({
     () =>
       new DefaultChatTransport({
         api: "/api/chat",
-        // Chỉ gửi tin nhắn mới nhất; lớp học đi kèm từng lần gửi (sendMessage … { body: { grade } })
+        // Chỉ gửi tin nhắn mới nhất; lớp lấy từ hồ sơ ở server
         prepareSendMessagesRequest: ({ id, messages, body }) => ({
           body: { ...body, id, text: textOf(messages[messages.length - 1]) },
         }),
@@ -73,7 +72,7 @@ export function TutorChat({
     e.preventDefault();
     const text = input.trim();
     if (!text || busy) return;
-    sendMessage({ text }, { body: { grade } });
+    sendMessage({ text });
     setInput("");
   }
 
@@ -133,7 +132,9 @@ export function TutorChat({
             <label htmlFor="question" className="display flex-1 text-lg">
               Câu hỏi
             </label>
-            <GradeSelect value={grade} onChange={setGrade} />
+            <span className="tag" title="Đổi lớp ở trang Tài khoản">
+              Lớp {grade}
+            </span>
             <input
               ref={fileRef}
               type="file"

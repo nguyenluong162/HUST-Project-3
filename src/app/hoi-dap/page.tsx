@@ -33,7 +33,7 @@ async function Ask() {
         </Link>
       </div>
       <p className="mb-6 mt-2 text-[0.9375rem] text-ink-soft">Hỏi bất kỳ kiến thức Toán nào bạn chưa hiểu.</p>
-      <TutorChat key={id} conversationId={id} defaultGrade={user.profile!.grade} imageAllowed={!consentPending(user.profile)} />
+      <TutorChat key={id} conversationId={id} grade={user.profile!.grade} imageAllowed={!consentPending(user.profile)} />
     </>
   );
 }

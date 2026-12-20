@@ -7,10 +7,10 @@ import { requireApiUser } from "@/lib/session";
 export const maxDuration = 60;
 
 // Chỉ nhận tin nhắn mới: lịch sử lấy từ CSDL, trình duyệt không sửa được (FR-CHAT-03).
+// Lớp không nhận từ trình duyệt: luôn theo lớp trong hồ sơ, học sinh đổi lớp ở trang Tài khoản.
 const bodySchema = z.object({
   id: z.string().regex(CONVERSATION_ID),
   text: z.string().trim().min(1).max(QUESTION_MAX_CHARS),
-  grade: z.number().int().min(1).max(12).optional(),
 });
 
 /** Hỏi đáp kiến thức Toán, streaming (FR-CHAT-01), có lưu lịch sử (FR-CHAT-03). Trừ 1 tin nhắn hỏi đáp mỗi lần gửi. */
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     return streamChatTurn(user, {
       conversationId: parsed.data.id,
       text: parsed.data.text,
-      grade: parsed.data.grade ?? user.profile.grade,
+      grade: user.profile.grade,
     });
   });
 }
